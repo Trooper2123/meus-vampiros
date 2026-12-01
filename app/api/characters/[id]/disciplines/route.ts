@@ -1,6 +1,5 @@
-﻿import { notesActor, notesBody, notesResponse } from '@/lib/notes-http'
+import { notesActor, notesBody, notesResponse } from '@/lib/notes-http'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables } from '@/lib/db'
 import { CharacterCommandError, getCommandCharacter } from '@/lib/character-commands'
 import { changeCharacterDiscipline, disciplineView } from '@/lib/character-disciplines'
 
@@ -12,7 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!session?.user?.sub) return notesResponse({ error: 'Não autorizado.' }, 401)
     const { id } = await context.params
     if (!UUID.test(id)) throw new CharacterCommandError(400, 'Ficha inválida.')
-    await ensureAllTables()
+
     const character = await getCommandCharacter(id)
     if (!character) throw new CharacterCommandError(404, 'Ficha não encontrada.')
     return notesResponse(disciplineView(character, session.user.sub))
@@ -27,7 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const input = await notesBody(request)
     const fields = new Set(['kind', 'disciplineId', 'targetLevel', 'acquisitionSource', 'requirement', 'grantId', 'reason', 'expectedRevision', 'idempotencyKey'])
     if (!UUID.test(id) || !input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(field => !fields.has(field)) || typeof input.idempotencyKey !== 'string' || !UUID.test(input.idempotencyKey) || input.grantId !== undefined && (typeof input.grantId !== 'string' || !UUID.test(input.grantId))) throw new CharacterCommandError(400, 'Comando de Disciplina inválido.')
-    await ensureAllTables()
+
     return notesResponse(await changeCharacterDiscipline(session.user.sub, id, input as Parameters<typeof changeCharacterDiscipline>[2]))
   } catch (error) { return errorResponse(error) }
 }

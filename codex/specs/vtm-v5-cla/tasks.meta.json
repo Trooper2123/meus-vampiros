@@ -1,0 +1,19 @@
+{
+  "updatedAtBrt": "2026-10-13T13:33:00-03:00",
+  "catalog": "completed",
+  "effects": "in_progress: núcleo integrado; poderes e regras contextuais pendentes",
+  "apiUi": "in_progress: seleção e resumo integrados; configuração avançada e histórico refinado pendentes",
+  "deliveryValidation": "completed",
+  "passingTests": 468,
+  "testFiles": 34,
+  "types": "passed",
+  "build": "passed",
+  "lintErrors": 0,
+  "lintWarnings": 4,
+  "pnpmAuditVulnerabilities": 0,
+  "secretScan": "direcionado, sem achados",
+  "databasePreparation": "shared memory preparation reused; no additional reset",
+  "postgres": "backlog",
+  "browserQa": "deferred, desirable, non-blocking",
+  "commit": "not performed"
+}

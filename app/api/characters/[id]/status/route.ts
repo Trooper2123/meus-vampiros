@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { campaignPredatorOverrides } from '@/lib/campaign-invitations'
 import { NextResponse } from 'next/server'
 import { notesActor, notesBody } from '@/lib/notes-http'
-import { ensureAllTables } from '@/lib/db'
 import { CharacterCommandError, runCharacterCommand } from '@/lib/character-commands'
 import { normalizeCharacterRulesInput } from '@/lib/vtm-v5/normalize'
 import { canTransitionCharacterStatus, validateCharacter } from '@/lib/vtm-v5/validation'
@@ -20,7 +19,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params
     const body = await notesBody(request)
     if (!UUID_PATTERN.test(id) || !CHARACTER_STATUSES.includes(body.status as CharacterStatus) || (body.expectedRevision !== undefined && (!Number.isSafeInteger(body.expectedRevision) || Number(body.expectedRevision) < 0)) || (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== 'string' || !UUID_PATTERN.test(body.idempotencyKey)))) return NextResponse.json({ error: 'Transição inválida.' }, { status: 400 })
-    await ensureAllTables()
+
     const result = await runCharacterCommand(actorId, id, { key: body.idempotencyKey as string | undefined ?? randomUUID(), type: 'STATUS_CHANGE', expectedRevision: body.expectedRevision as number | undefined, payload: { status: body.status } }, character => character.ownerId === actorId || character.masterId === actorId, async character => {
       const isOwner = character.ownerId === actorId
       const isMaster = character.masterId === actorId

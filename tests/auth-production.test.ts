@@ -16,8 +16,22 @@ it.each(['1', '0', undefined])('produção nunca aceita bypass com flag %s', asy
   expect(await getUserOrDev()).toEqual({ sub: 'real-user' })
 })
 
-it('mantém identidade local exclusivamente fora de produção', async () => {
+it('só libera identidade local com opt-in explícito em desenvolvimento local', async () => {
   vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('DEV_AUTH_BYPASS', '')
+  expect(await getUserOrDev()).toBeNull()
+  session.mockClear()
+  vi.stubEnv('DEV_AUTH_BYPASS', '1')
   expect(await getUserOrDev()).toMatchObject({ sub: 'dev|local' })
   expect(session).not.toHaveBeenCalled()
+})
+
+it('bloqueia bypass em testes e em deployments Vercel', async () => {
+  vi.stubEnv('DEV_AUTH_BYPASS', '1')
+  vi.stubEnv('NODE_ENV', 'test')
+  expect(await getUserOrDev()).toBeNull()
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('VERCEL', '1')
+  expect(await getUserOrDev()).toBeNull()
+  expect(session).toHaveBeenCalledTimes(2)
 })

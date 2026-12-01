@@ -97,7 +97,7 @@ const name=normalizeDiscipline(rawName)
 const discipline=disciplineDefinition(name)
 if(!discipline) throw new CharacterCommandError(422,'Disciplina desconhecida.')
 let row=disciplines.find(entry => disciplineDefinition(entry.disciplineId??entry.name)?.id===discipline.id)
-if(!row) { row={ id: `discipline:${discipline.id}`,disciplineId: discipline.id,name,level: 0,powers: [] }; disciplines.push(row)} 
+if(!row) { row={ id: `discipline:${discipline.id}`,disciplineId: discipline.id,name,level: 0,powers: [] }; disciplines.push(row)}
 if(typeof row.id!=='string') row.id=`discipline:${discipline.id}`
 row.disciplineId=discipline.id
 row.name=name

@@ -8,9 +8,9 @@ import { parseCampaignInvitationLink } from '@/lib/campaign-invitation-link'
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('entryMode=ASSISTED'), useRouter: () => ({ push: vi.fn() }) }))
 it('pergunta sobre mesa antes dos campos e ações de ficha', () => {
   const html = renderToStaticMarkup(createElement(CharacterFormClient, {}))
-  expect(html).toContain('Você já tem uma mesa para se juntar?')
-  expect(html).toContain('Não, criar ficha independente')
-  expect(html).toContain('Sim, tenho o ID da mesa')
+  expect(html).toContain('Onde começa sua história?')
+  expect(html).toContain('Ficha independente')
+  expect(html).toContain('Participar de uma mesa')
   expect(html).not.toContain('name="nome"')
   expect(html).not.toContain('Salvar rascunho')
   expect(html).not.toContain('Validar ficha')

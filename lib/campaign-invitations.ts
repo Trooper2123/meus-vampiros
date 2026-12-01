@@ -12,17 +12,17 @@ export function validateCampaignExceptions(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > CAMPAIGN_EXCEPTIONS.length || new Set(value).size !== value.length || value.some(code => !CAMPAIGN_EXCEPTIONS.some(rule => rule.code === code))) throw new CharacterCommandError(400, 'Exceções de predação inválidas.')
   return [...value]
 }
-async function campaign(id: unknown): Promise<CampaignRow> {
+async function campaign(id: unknown, executor: Pick<typeof db, 'execute'> = db): Promise<CampaignRow> {
   if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new CharacterCommandError(400, 'Mesa inválida.')
-  const result = await db.execute<CampaignRow>(sql`SELECT id, master_user_id, name, theme, creation_policy, enabled_clan_codes, created_at FROM campaigns WHERE id = ${id}::uuid`)
+  const result = await executor.execute<CampaignRow>(sql`SELECT id, master_user_id, name, theme, creation_policy, enabled_clan_codes, created_at FROM campaigns WHERE id = ${id}::uuid`)
   if (!result.rows[0]) throw new CharacterCommandError(404, 'Mesa não encontrada.')
   return result.rows[0]
 }
-export async function createCampaignPolicy(actorId: string, campaignId: string, codes: unknown) {
+export async function createCampaignPolicy(actorId: string, campaignId: string, codes: unknown, executor: Pick<typeof db, 'execute'> = db) {
   const exceptionCodes = validateCampaignExceptions(codes)
-  const result = await db.execute(sql`UPDATE campaigns SET creation_policy = ${JSON.stringify({ exceptionCodes })}::jsonb, updated_at = now() WHERE id = ${campaignId}::uuid AND master_user_id = ${actorId} AND creation_policy IS NULL RETURNING id`)
+  const result = await executor.execute(sql`UPDATE campaigns SET creation_policy = ${JSON.stringify({ exceptionCodes })}::jsonb, updated_at = now() WHERE id = ${campaignId}::uuid AND master_user_id = ${actorId} AND creation_policy IS NULL RETURNING id`)
   if (!result.rows.length) {
-    const current = await campaign(campaignId)
+    const current = await campaign(campaignId, executor)
     if (current.master_user_id !== actorId) throw new CharacterCommandError(403, 'Acesso negado.')
     throw new CharacterCommandError(409, 'A política é definida apenas na criação da mesa.')
   }

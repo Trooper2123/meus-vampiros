@@ -56,9 +56,10 @@ export async function getCampaignsForMaster(masterUserId: string): Promise<Campa
 
 export async function createCampaign(
   masterUserId: string,
-  input: { name: string; theme: string | null; principios: string | null; averageXp: number | null; status: string; lastSessionAt: string | null; enabledClanCodes?: string[] }
+  input: { name: string; theme: string | null; principios: string | null; averageXp: number | null; status: string; lastSessionAt: string | null; enabledClanCodes?: string[] },
+  executor: Pick<typeof db, 'execute'> = db,
 ): Promise<CampaignSummary> {
-  const result = await db.execute<{
+  const result = await executor.execute<{
     id: string
     name: string
     theme: string | null

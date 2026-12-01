@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables } from '@/lib/db'
 import { importStandaloneCharacterXp } from '@/lib/character-xp-import'
 import { CharacterCommandError } from '@/lib/character-commands'
 
@@ -19,7 +18,7 @@ export async function POST(request: Request) {
         !Number.isSafeInteger(input.totalXp) || !Number.isSafeInteger(input.spentXp)) {
       return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 })
     }
-    await ensureAllTables()
+
     const result = await importStandaloneCharacterXp(
       session.user.sub, input.characterId,
       input.totalXp as number, input.spentXp as number,

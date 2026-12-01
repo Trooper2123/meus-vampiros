@@ -6,7 +6,6 @@ import {
   createPossession,
   updatePossessionStatus,
 } from '@/lib/possessions'
-import { ensureAllTables } from '@/lib/db'
 import { canManageCampaign, canManagePossession } from '@/lib/auth/authorization'
 import { getCharacterAccessRecord } from '@/lib/characters'
 import { CharacterCommandError } from '@/lib/character-commands'
@@ -28,7 +27,7 @@ export async function GET(request: Request) {
   try {
     const user = await getAuthenticatedUser()
     if (!user?.sub) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-    await ensureAllTables()
+
 
     const { searchParams } = new URL(request.url)
     const characterId = searchParams.get('characterId')
@@ -75,7 +74,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Nome do pertence é obrigatório.' }, { status: 400 })
     }
 
-    await ensureAllTables()
+
     const result = await createPossession(actorId, characterId, {
       label: label.trim(),
       description: typeof description === 'string' ? description.trim() : null,
@@ -104,7 +103,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Status inválido.' }, { status: 400 })
     }
 
-    await ensureAllTables()
+
     if (!(await canManagePossession(actorId, id))) {
       return NextResponse.json({ error: 'Proibido' }, { status: 403 })
     }

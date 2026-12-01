@@ -14,7 +14,7 @@ export default async function PlayerCampaignPage({params,searchParams}:Readonly<
   const tab:PlayerCampaignTab = requested==='coterie'||requested==='projects'||requested==='events'||requested==='files'||requested==='calendar'||requested==='notes'||requested==='overview' ? requested : 'overview'
   return <main className="campaigns-reference-shell player-campaign-portal relative min-h-screen bg-background text-foreground">
     <div className="noise" aria-hidden="true"/>
-    <ArchiveHeader title="Campanhas" variant="campaigns" campaignSection={isInactiveCampaign(campaign.status)?'inactive':'current'}/>
+    <ArchiveHeader title="Campanhas" showCampaigns={false} variant="campaigns" campaignSection={isInactiveCampaign(campaign.status)?'inactive':'current'} campaignPerspective="player"/>
     <div className="archive-content player-campaign-portal-content">
       <PlayerCampaignPortal campaign={campaign} actorId={session.user.sub} initialTab={tab}/>
     </div>

@@ -152,9 +152,9 @@ export async function changeNpc(actorId:string,id:string,input:unknown) {
 
 async function deleteUnlinkedNpc(tx:NpcTx,id: string,row: NpcRow) {
   const refs=await tx.execute(sql`SELECT id FROM campaign_npcs WHERE npc_id=${id}::uuid LIMIT 1`)
-  if(refs.rows.length) { npcFail(409,'Desvincule as campanhas ou arquive o NPC; seu histórico será preservado.')} 
+  if(refs.rows.length) { npcFail(409,'Desvincule as campanhas ou arquive o NPC; seu histórico será preservado.')}
   const narrative=await tx.execute(sql`SELECT id FROM sheet_contexts WHERE subject_type='NPC' AND subject_id=${id}::uuid UNION ALL SELECT id FROM sheet_media WHERE subject_type='NPC' AND subject_id=${id}::uuid AND deleted_at IS NULL LIMIT 1`)
-  if(narrative.rows.length||row.character_id) { npcFail(409,'Este NPC tem ficha completa ou conteúdo associado. Arquive para preservar os registros.')} 
+  if(narrative.rows.length||row.character_id) { npcFail(409,'Este NPC tem ficha completa ou conteúdo associado. Arquive para preservar os registros.')}
   await tx.execute(sql`DELETE FROM npc_definitions WHERE id=${id}::uuid`)
   return { ok: true,id }
 }
@@ -163,15 +163,15 @@ async function adjustNpcExperience(value: Record<string,unknown>,tx:NpcTx,row: N
   const experience=npcObject(value.experience); npcKeys(experience,['total','spent'])
   const total=npcInteger(experience.total,0,1000000),spent=npcInteger(experience.spent,0,total),reason=npcText(value.reason,500,true)
   const changed=await tx.execute(sql`UPDATE characters SET total_xp=${total},spent_xp=${spent},revision=revision+1 WHERE id=${row.character_id}::uuid AND user_id=${actorId} AND character_type<>'PLAYER_VAMPIRE' AND revision=${npcInteger(value.expectedCharacterRevision,0,2147483647)} RETURNING id`)
-  if(!changed.rows.length) { npcFail(409,'A ficha mecânica foi alterada. Recarregue antes de ajustar XP.')} 
+  if(!changed.rows.length) { npcFail(409,'A ficha mecânica foi alterada. Recarregue antes de ajustar XP.')}
   await tx.execute(sql`INSERT INTO character_ledger_events(character_id,event_type,origin,payload,created_by_user_id) VALUES(${row.character_id}::uuid,'NPC_XP_ADJUSTED','USER_ACTION',${JSON.stringify({ total,spent,reason })}::jsonb,${actorId})`)
 }
 
 async function linkNpcToCampaign(value: Record<string,unknown>,actorId: string,tx:NpcTx,row: NpcRow,id: string) {
   const campaignId=npcId(value.campaignId); await requireNpcCampaign(actorId,campaignId,tx); await validateDomitor(actorId,row.payload,tx,campaignId)
   const revealed=value.revealedFields??[]
-  if(value.roleOverride!=null&&!Object.hasOwn(NPC_ROLES,npcText(value.roleOverride,120,true))) { npcFail(422,'Papel de campanha inválido.')} 
-  if(!Array.isArray(revealed)||revealed.some(field => !['name','description','identity','portrait','resources'].includes(String(field)))) { npcFail(422,'Campos de revelação inválidos.')} 
+  if(value.roleOverride!=null&&!Object.hasOwn(NPC_ROLES,npcText(value.roleOverride,120,true))) { npcFail(422,'Papel de campanha inválido.')}
+  if(!Array.isArray(revealed)||revealed.some(field => !['name','description','identity','portrait','resources'].includes(String(field)))) { npcFail(422,'Campos de revelação inválidos.')}
   await tx.execute(sql`INSERT INTO campaign_npcs(campaign_id,npc_id,role_override,location,notes,revealed_fields) VALUES(${campaignId}::uuid,${id}::uuid,${value.roleOverride??null},${npcText(value.location)},${npcText(value.notes,10000)},${JSON.stringify(revealed)}::jsonb) ON CONFLICT(campaign_id,npc_id) DO UPDATE SET role_override=EXCLUDED.role_override,location=EXCLUDED.location,notes=EXCLUDED.notes,revealed_fields=EXCLUDED.revealed_fields,revision=campaign_npcs.revision+1`)
 }
 
@@ -184,7 +184,7 @@ async function editNpcDefinition(value:Record<string,unknown>,actorId:string,tx:
       const characterId=data.sheetType==='FULL' ? row.character_id??await fullCharacter(actorId,data,tx) : row.character_id
       await tx.execute(sql`UPDATE npc_definitions SET name=${data.name},sheet_type=${data.sheetType},creature_type=${data.creatureType},role=${data.role},threat_level=${data.threatLevel},payload=${JSON.stringify(data)}::jsonb,character_id=${characterId}::uuid WHERE id=${id}::uuid`)
       if(characterId){ await tx.execute(sql`UPDATE characters SET name=${data.name},data=jsonb_set(data,'{nome}',to_jsonb(${data.name}::text)),revision=revision+1 WHERE id=${characterId}::uuid AND user_id=${actorId}`) }
-    
+
 }
 
 function npcCharacterType(type:NpcData['creatureType']){

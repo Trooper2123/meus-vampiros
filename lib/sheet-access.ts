@@ -79,5 +79,5 @@ async function globalCharacterAccess(actorId:string,subjectId:string,write:boole
     if(!row){ return npcFail(404,'Ficha não encontrada.') }
     if(row.user_id===actorId){ return {ownerId:row.user_id,isOwner:true,isNarrator:false,campaignIds:row.campaign_id?[row.campaign_id]:[]} }
     if(row.campaign_id){const access=await narrativeCampaignAccess(actorId,row.campaign_id);if((!write&&(row.character_type==='PLAYER_VAMPIRE'||row.visibility==='PLAYER_VISIBLE')||access.isNarrator)){ return {ownerId:row.user_id,isOwner:false,isNarrator:access.isNarrator,campaignIds:[row.campaign_id]} }}
-  
+
 }

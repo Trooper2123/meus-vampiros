@@ -3,7 +3,6 @@ import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
 import { getCharacterForViewer, getCharacterAccessRecord, createCharacter, updateCharacter, deleteCharacter, getCharactersForCampaign, normalizeDisciplines } from '@/lib/characters'
 import { getCampaignById, hasMasterAccess } from '@/lib/campaigns'
-import { ensureAllTables } from '@/lib/db'
 import { canManageCampaign } from '@/lib/auth/authorization'
 import { isUserInCampaign } from '@/lib/availability'
 import { canCreateCharacterType, CHARACTER_TYPES, CREATION_TYPES, type CharacterType, type CreationType } from '@/lib/vtm-v5/types'
@@ -59,7 +58,7 @@ export async function GET(request: Request) {
   try {
     const session = await getSessionOrDev()
     if (!session?.user?.sub) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-    await ensureAllTables()
+
     const searchParams = new URL(request.url).searchParams
     const campaignId = searchParams.get('campaignId')
     if (campaignId) {
@@ -91,7 +90,7 @@ export async function POST(request: Request) {
       ({ campaignId,policyConsent }=await acceptCreationInvitation(request, session.user.sub, invitation, requestedCampaignId, data))
     }
     if (['HUMAN_NPC', 'VAMPIRE_NPC'].includes(String(data?.characterType))) return NextResponse.json({ error: 'Crie NPCs pelo gerenciamento da mesa.' }, { status: 403 })
-    await ensureAllTables()
+
     if (campaignId && !policyConsent && !(await isUserInCampaign(campaignId, session.user.sub))) return NextResponse.json({ error: 'Você não pertence a esta mesa.' }, { status: 403 })
     if (campaignId && !policyConsent && (data?.characterType ?? 'PLAYER_VAMPIRE') === 'PLAYER_VAMPIRE' && await campaignRequiresInvitation(campaignId)) throw new CharacterCommandError(409, 'Consulte o convite e aceite as regras antes de criar a ficha.')
     if (campaignId && !(await getCampaignById(campaignId))) return NextResponse.json({ error: 'Mesa não encontrada.' }, { status: 400 })
@@ -121,7 +120,7 @@ export async function PUT(request: Request) {
     if (!session?.user?.sub) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
     const { id, name, data, campaignId, expectedRevision } = await readPayload(request)
     if (!id) return NextResponse.json({ error: 'Ficha inválida.' }, { status: 400 })
-    await ensureAllTables()
+
     const original = await getCharacterForViewer(id, session.user.sub)
     if (!original) return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     if (campaignId !== undefined && campaignId !== original.campaignId) return NextResponse.json({ error: 'A alteração do vínculo aguarda o fluxo de aprovação da mesa.' }, { status: 409 })
@@ -142,7 +141,7 @@ export async function DELETE(request: Request) {
     const actorId = await notesActor(request, true)
     const body = await notesBody(request)
     if (typeof body.id !== 'string' || Object.keys(body).some(key => !['id', 'confirmed', 'confirmationName', 'expectedRevision', 'idempotencyKey'].includes(key))) return notesResponse({ error: 'Pedido de exclusão inválido.' }, 400)
-    await ensureAllTables()
+
     return notesResponse(await deleteCharacter(body.id, actorId, { confirmed: body.confirmed as boolean, confirmationName: body.confirmationName as string, expectedRevision: body.expectedRevision as number, idempotencyKey: body.idempotencyKey as string }))
   } catch (error) {
     return errorResponse(error, 'Não foi possível excluir a ficha.')
@@ -157,7 +156,7 @@ export async function PATCH(request: Request) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InvalidPayload()
     const { characterId, amount, reason, idempotencyKey, sessionId } = body
     if (typeof characterId !== 'string' || !UUID_PATTERN.test(characterId) || typeof idempotencyKey !== 'string' || !UUID_PATTERN.test(idempotencyKey) || !Number.isSafeInteger(amount) || amount <= 0 || amount > 10000 || typeof reason !== 'string' || !reason.trim() || reason.length > 500 || body.totalXp !== undefined || (sessionId !== undefined && (typeof sessionId !== 'string' || !UUID_PATTERN.test(sessionId))) || Object.keys(body).some(key => !['characterId', 'amount', 'reason', 'idempotencyKey', 'sessionId'].includes(key))) throw new InvalidPayload()
-    await ensureAllTables()
+
     if (sessionId) {
       const character = await getCharacterAccessRecord(characterId)
       if (!character?.campaignId) throw new CharacterCommandError(403, 'Ficha fora desta mesa.')

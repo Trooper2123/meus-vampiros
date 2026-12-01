@@ -21,14 +21,6 @@ const pool = (() => {
   return p
 })()
 
-export async function ensureUsersTable() {
-  await ensureAllTables()
-}
-
-export async function ensurePossessionsTable() {
-  await ensureAllTables()
-}
-
 export async function ensureAllTables() {
   if (!pool) throw new Error('DATABASE_URL não configurada.')
   if (schemaInitialization) return schemaInitialization
@@ -128,7 +120,7 @@ export async function ensureAllTables() {
   );
 
   ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS npc_global_catalog_enabled BOOLEAN NOT NULL DEFAULT false;
-  
+
   CREATE TABLE IF NOT EXISTS campaign_limits (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
@@ -444,9 +436,8 @@ export async function upsertUserFromAuth0(user: { sub: string; email?: string | 
 const unavailableDatabase = () => { throw new Error('DATABASE_URL não configurada.') }
 export const db = pool ? drizzle(pool) : { execute: unavailableDatabase, transaction: unavailableDatabase } as unknown as ReturnType<typeof drizzle>
 
-export async function getMasterResearchCatalog() {
+export async function syncMasterResearchCatalog() {
   if (!pool) throw new Error('DATABASE_URL não configurada.')
-  await ensureAllTables()
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -478,6 +469,20 @@ export async function getMasterResearchCatalog() {
          skill_ids = EXCLUDED.skill_ids, payload = EXCLUDED.payload`,
       [JSON.stringify(DISCIPLINE_RESEARCH)],
     )
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+export async function getMasterResearchCatalog() {
+  if (!pool) throw new Error('DATABASE_URL não configurada.')
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN READ ONLY')
     const entries = await client.query('SELECT payload, skill_ids AS "skillIds" FROM discipline_research_catalog ORDER BY discipline_id, level, id')
     const skills = await client.query('SELECT id, name FROM skill_catalog ORDER BY name')
     const disciplines = await client.query('SELECT id, name FROM discipline_catalog ORDER BY id')

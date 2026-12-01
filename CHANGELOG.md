@@ -1,3 +1,36 @@
+## [2026-12-01 16:38 BRT] - fix - Corrigir achados da auditoria ponytail
+
+- Arquivos principais: `app/api/campaigns/route.ts`, `lib/campaigns.ts`, `lib/campaign-invitations.ts`, `lib/predator-types.ts`, `lib/db.ts`, `app/api/migrate/route.ts`, `tests/`, `.github/workflows/quality-ci.yml`, `package.json`, lockfiles, `README.md`, `docs/plan.md` e `docs/tasks.md`.
+- Criação de campanha e configurações iniciais agora usam uma transação; DDL e sincronização do catálogo saíram das requisições normais; leitura do catálogo usa transação read-only. A preparação explícita fica no endpoint administrativo protegido e no setup isolado dos testes. CI geral de PR cobre instalação, tipos, lint, testes, build e auditoria de dependências de produção. Fixado `cross-spawn` 7.1.0 via overrides para eliminar o advisory crítico encontrado durante a validação.
+- Validação: 20 testes focados de transação/schema/catálogo e 6 testes de gate/navegação aprovados, TypeScript aprovado, lint com 0 erros e 10 avisos existentes, build aprovado, `npm audit --omit=dev --audit-level=high` sem vulnerabilidades. `git diff --check` limpo fora dos documentos históricos importados em `codex/`, que mantêm espaços finais usados como quebras Markdown. Uma execução Vitest avisou demora ao fechar processos auxiliares e encerrou com código 0. Auditoria completa ainda mostra 9 vulnerabilidades moderadas.
+
+## [2026-12-01 15:25 BRT] - docs - Atualizar README sobre disponibilidade e planejamento
+
+- Arquivo: `README.md`.
+- Documenta o gate temporário da interface, esclarece que as APIs mantêm autorização própria e aponta para os índices de SPEC, plano e tarefas incrementais.
+- Validação: `git diff --check` aprovado; sem testes de código por ser alteração documental.
+
+## [2026-12-01 13:36 BRT] - feat - Disponibilidade temporária da interface
+
+- Arquivos principais: `proxy.ts`, `app/em-construcao/page.tsx`, `app/page.tsx`, `AGENTS.md`, `docs/specs.md`, `docs/plan.md` e `docs/tasks.md`.
+- Libera login e criação de fichas na interface; demais páginas apresentam “Em construção”. Rotas/API, conteúdo original e lógica permanecem no código; APIs seguem pelo middleware e autorização existentes.
+- Validação: `git diff --check` aprovado. Testes, tipos, lint e build não executados nesta etapa.
+
+## [2026-11-30 21:57 BRT] - feat - Navegação entre campanhas como jogador e Narrador
+
+- Arquivos principais: `app/campaigns/player/page.tsx`, `app/campaigns/page.tsx`, `app/campaigns/player/[id]/page.tsx`, `components/archive-header.tsx`, `components/player-campaigns/player-campaign-list.tsx`, `tests/player-campaign-ia.test.tsx`, `vitest.access.config.ts` e `codex/ARQUITETURA-INFORMACAO-DEVELOP.md`.
+- Publica `/campaigns/player` com filtros próprios para campanhas ativas e inativas. A rota exige sessão e deriva o ator do servidor; a consulta existente limita resultados às fichas não excluídas da conta.
+- A navegação agora diferencia os contextos de Narrador e Jogador, inclui perfil e agrupa pesquisa e referência, preservando os destinos atuais.
+- Sem mudança de schema ou de permissões. Validação: 7 testes focados aprovados; TypeScript e build aprovados; lint com 0 erros e 10 avisos preexistentes; `git diff --check` aprovado. QA visual manual desktop/mobile e leitor de tela registrado como pendência em `.codex/backlog/qa-visual-responsividade.md`.
+
+## [2026-11-30 19:53 BRT] - fix - Fechar sessão com cleanup atômico e proteger bypass local
+
+- Arquivos principais: `lib/game-sessions.ts`, `lib/auth0.ts`, `tests/auth-production.test.ts`, `package.json`, `pnpm-lock.yaml`, `package-lock.json` e `README.md`.
+- A remoção do chat agora ocorre na mesma transação do encerramento da sessão, inclusive em repetição idempotente e sessão já encerrada. Falha no cleanup reverte o encerramento em vez de deixar mensagens sem acesso.
+- A identidade sintética exige `DEV_AUTH_BYPASS=1`, `NODE_ENV=development` e execução fora da Vercel. Configuração e comportamento documentados; testes cobrem opt-in, teste, produção e Vercel.
+- Next.js atualizado de 16.4.3 para 16.4.6 para corrigir sete advisories moderados de produção.
+- Validação: 5 testes de autenticação e 1 teste de chat aprovados; `pnpm exec tsc --noEmit --incremental false`, `pnpm lint` (0 erros, 10 avisos existentes), `pnpm build` e `pnpm audit --prod` aprovados. A suíte completa de `session-hub-collaboration` teve 2 testes aprovados e 1 falha preexistente no compartilhamento de handout (`expectedRevision`); 1 teste foi ignorado por exigir credencial Blob. Auditoria total inclui vulnerabilidades moderadas fora das dependências de produção.
+
 ## [2026-11-11 15:18 BRT] - feat - NPCs narrativos nas mensagens da mesa (#67)
 
 - Arquivos principais: `lib/character-sms.ts`, `lib/character-sms-npc-schema.ts`, `migrations/20261111_sms_npc_participants.sql`, `components/character-sms/character-sms.tsx`, testes `character-sms*`, workflow `npc-messaging-ci.yml` e `docs/implementation/npc-messaging-67.md`.
@@ -1856,4 +1889,16 @@ Cada entrada deve incluir data, horÃ¡rio (BRT), tipo e resumo do que foi feito
 - Arquivos: `lib/notes.ts`, `vitest.config.ts`.
 - A listagem filtra acesso, campanha, busca, marcador e vínculo no PostgreSQL antes da paginação; limita candidatos carregados e exclui worktrees aninhados da descoberta padrão.
 - Validação: pendente nesta alteração.
+
+## [2026-12-01 11:41 BRT] - fix - Rótulos da área de mesas do jogador
+
+- Arquivos principais: `components/player-campaigns/player-campaign-list.tsx`, `tests/player-campaign-ia.test.tsx`.
+- Alinha o título da listagem e a descrição ao contexto do jogador, conforme a arquitetura de informação documentada; mantém rotas, filtros e autorização existentes.
+- Validação: 3 testes focados aprovados e `git diff --check` aprovado.
+## [2026-12-01 12:22 BRT] - docs - Mapear camadas e visões de acesso
+
+- Arquivos: `AGENTS.md`, `codex/ARQUITETURA-INFORMACAO-DEVELOP.md` e `codex/specs/organizacao-arquitetura-informacao/`.
+- A SPEC mapeia UI, adaptadores HTTP, serviços de domínio, persistência e visões público, pessoal, jogador, Narrador, sessão, catálogo e conhecimento/mídia. As tasks registram inventário e refatoração como trabalho futuro; não houve movimentação de código.
+- Alinha as regras locais aos caminhos reais `codex/` e preserva a navegação já existente como entrega parcial verificada.
+- Validação documental: `git diff --check` aprovado. Teste focado da alteração de rótulos aprovado nesta sessão (3 testes); QA visual não executado.
 

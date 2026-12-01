@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables, getCampaignSchedulingCalendarStatus, toggleCampaignSchedulingCalendar } from '@/lib/db'
+import { getCampaignSchedulingCalendarStatus, toggleCampaignSchedulingCalendar } from '@/lib/db'
 import { canManageCampaign } from '@/lib/auth/authorization'
 import { isUserInCampaign } from '@/lib/availability'
 
@@ -35,9 +35,9 @@ function badRequest(message: string): NextResponse {
 
 export async function GET(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
-    
+
     if (!session?.user) {
       return unauthorized()
     }
@@ -76,9 +76,9 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
-    
+
     if (!session?.user) {
       return unauthorized()
     }

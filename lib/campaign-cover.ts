@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { get, put, del } from '@vercel/blob'
 import sharp from 'sharp'
 import { sql } from 'drizzle-orm'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { CharacterCommandError } from '@/lib/character-commands'
 import { configurePrivateBlobToken } from '@/lib/private-blob-token'
 
@@ -16,7 +16,7 @@ function requireCampaignCoverStorage() {
 const keyPattern = /^campaign-covers\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/i
 
 export async function campaignCoverAccess(actorId: string, campaignId: string, manage = false) {
-  await ensureAllTables()
+
   const result = await db.execute<{ cover_storage_key: string | null; owner: boolean }>(sql`
     SELECT cover_storage_key, master_user_id = ${actorId} AS owner
     FROM campaigns WHERE id = ${campaignId}::uuid

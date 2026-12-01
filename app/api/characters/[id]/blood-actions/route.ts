@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables } from '@/lib/db'
 import { CharacterCommandError } from '@/lib/character-commands'
 import { performCharacterBloodAction } from '@/lib/character-blood-actions'
 
@@ -23,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (Object.keys(data).some(k => !['action','expectedRevision','idempotencyKey'].includes(k)) ||
       !Number.isSafeInteger(data.expectedRevision) || typeof data.idempotencyKey !== 'string' || !uuid.test(data.idempotencyKey))
       throw new CharacterCommandError(400, 'Comando inválido.')
-    await ensureAllTables()
+
     return NextResponse.json(await performCharacterBloodAction(session.user.sub, id, data.action, data.expectedRevision as number, data.idempotencyKey as string), { headers })
   } catch (error) {
     return NextResponse.json({ error: error instanceof CharacterCommandError ? error.message : 'Não foi possível executar a ação.' },

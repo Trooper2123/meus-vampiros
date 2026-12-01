@@ -9,6 +9,8 @@ export default defineConfig({
     fileParallelism: false,
     include: [
       'tests/campaign-creation-access.test.ts',
+      'tests/player-campaign-ia.test.tsx',
+      'tests/archive-visual.test.ts',
       'tests/campaign-new-ui.test.ts',
       'tests/campaign-master-role.test.ts',
       'tests/auth-production.test.ts',

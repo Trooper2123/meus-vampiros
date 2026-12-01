@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { auth0 } from '@/lib/auth0'
-import { upsertUserFromAuth0, ensureUsersTable } from '@/lib/db'
+import { upsertUserFromAuth0 } from '@/lib/db'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
@@ -28,17 +28,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Try to persist the user into Neon/Postgres. Non-fatal if DATABASE_URL is not set.
     try {
-      await ensureUsersTable()
+
       const dbUser = await upsertUserFromAuth0(user)
       return res.status(200).json({ user, dbUser })
     } catch (dbErr) {
-       
+
       console.error('DB upsert error:', dbErr)
       // Still return the session user even if DB fails
       return res.status(200).json({ user })
     }
   } catch (err) {
-     
+
     console.error('Error in /api/auth/me:', err)
     return res.status(500).json({ error: 'internal_error' })
   }

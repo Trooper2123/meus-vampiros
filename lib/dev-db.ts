@@ -706,7 +706,7 @@ export function devCreateCampaignEvent(
   const store = getCalendarStore()
   const id = randomUUID()
   const now = new Date().toISOString()
-  
+
   store.events.push({
     id,
     campaignId,
@@ -717,7 +717,7 @@ export function devCreateCampaignEvent(
     visibility,
     createdAt: now,
   })
-  
+
   return { id }
 }
 

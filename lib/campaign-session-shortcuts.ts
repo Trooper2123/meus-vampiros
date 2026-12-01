@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { CharacterCommandError } from '@/lib/character-commands'
 
 import { SHORTCUT_CODES, DEFAULT_SHORTCUTS, type ShortcutCode } from '@/lib/session-shortcut-options'
@@ -13,7 +13,7 @@ export function parseShortcutCodes(value: unknown): ShortcutCode[] {
 
 export async function campaignSessionShortcuts(actorId: string, campaignId: string) {
   if (!validUuid.test(campaignId)) throw new CharacterCommandError(400, 'Mesa inválida.')
-  await ensureAllTables()
+
   const result = await db.execute<{ master_user_id: string; session_shortcuts: unknown }>(sql`SELECT master_user_id, session_shortcuts FROM campaigns WHERE id = ${campaignId}::uuid`)
   const campaign = result.rows[0]
   if (!campaign) throw new CharacterCommandError(404, 'Mesa não encontrada.')
@@ -25,7 +25,7 @@ export async function campaignSessionShortcuts(actorId: string, campaignId: stri
 export async function updateCampaignSessionShortcuts(actorId: string, campaignId: string, value: unknown) {
   if (!validUuid.test(campaignId)) throw new CharacterCommandError(400, 'Mesa inválida.')
   const shortcuts = parseShortcutCodes(value)
-  await ensureAllTables()
+
   const result = await db.execute<{ session_shortcuts: ShortcutCode[] }>(sql`
     UPDATE campaigns SET session_shortcuts = ${JSON.stringify(shortcuts)}::jsonb, updated_at = now()
     WHERE id = ${campaignId}::uuid AND master_user_id = ${actorId}

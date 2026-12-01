@@ -3,7 +3,6 @@ import { CharacterCommandError } from '@/lib/character-commands'
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
 import { canManageCampaign } from '@/lib/auth/authorization'
-import { ensureAllTables } from '@/lib/db'
 import { appendCharacterLedgerEvent, getCharacterAccessRecord, saveCharacterValidation } from '@/lib/characters'
 import { normalizeCharacterRulesInput } from '@/lib/vtm-v5/normalize'
 import { projectCreationGrants } from '@/lib/vtm-v5/creation-grants'
@@ -30,7 +29,7 @@ async function validatePersistedCharacter(id: string, userId: string) {
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
     if (!session?.user?.sub) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
     const { id } = await context.params

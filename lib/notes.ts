@@ -90,17 +90,17 @@ async function validate(value: Note, actorId: string, previous?: Note) {
 const columns = sql`id, author_user_id, campaign_id, visibility, title, body, marker, recipient_user_ids, links, revision, created_at, updated_at`
 async function validateNoteSharing(value: Note,actorId: string,previous: Note|undefined) {
   const recipientsValid=value.campaignId&&(await Promise.all(value.recipientUserIds.map(user => isMember(value.campaignId!,user)))).every(Boolean)
-  if(!value.campaignId||!await isMember(value.campaignId,actorId)||!recipientsValid||value.recipientUserIds.includes(value.authorUserId)) { fail(422,'Compartilhamento exige participantes atuais da mesma mesa.')} 
-  if(!value.recipientUserIds.length) { if(previous?.visibility!=='SHARED') { fail(422,'Escolha ao menos um destinatário para compartilhar.')}  value.visibility='PRIVATE'} 
+  if(!value.campaignId||!await isMember(value.campaignId,actorId)||!recipientsValid||value.recipientUserIds.includes(value.authorUserId)) { fail(422,'Compartilhamento exige participantes atuais da mesma mesa.')}
+  if(!value.recipientUserIds.length) { if(previous?.visibility!=='SHARED') { fail(422,'Escolha ao menos um destinatário para compartilhar.')}  value.visibility='PRIVATE'}
 }
 
 async function validateNoteLinks(value: Note,actorId: string) {
   const seen=new Set<string>()
   for(const link of value.links) {
-    if(!link||typeof link!=='object'||Object.keys(link).some(key => !['targetType','targetId'].includes(key))||!['CHARACTER','NPC','EVENT','SESSION'].includes(link.targetType)||!noteUuid(link.targetId)) { fail(422,'Vínculo inválido.')} 
+    if(!link||typeof link!=='object'||Object.keys(link).some(key => !['targetType','targetId'].includes(key))||!['CHARACTER','NPC','EVENT','SESSION'].includes(link.targetType)||!noteUuid(link.targetId)) { fail(422,'Vínculo inválido.')}
     const key=`${link.targetType}:${link.targetId}`
     const resolved=await target(actorId,link)
-    if(!resolved||resolved.campaignId!==value.campaignId||seen.has(key)) { fail(422,'Vínculo indisponível, duplicado ou de outra mesa.')} 
+    if(!resolved||resolved.campaignId!==value.campaignId||seen.has(key)) { fail(422,'Vínculo indisponível, duplicado ou de outra mesa.')}
     seen.add(key)
   }
 }

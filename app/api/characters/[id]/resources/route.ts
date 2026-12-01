@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables } from '@/lib/db'
 import { CharacterCommandError, getCommandCharacter } from '@/lib/character-commands'
 import { changeCharacterResources } from '@/lib/character-resources'
 import { readSessionState } from '@/lib/vtm-v5/session-state'
@@ -14,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!session?.user?.sub) { return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 }) }
     const { id } = await context.params
     if (!UUID_PATTERN.test(id)) { return NextResponse.json({ error: 'Ficha inválida.' }, { status: 400 }) }
-    await ensureAllTables()
+
     const character = await getCommandCharacter(id)
     if (!character) { return NextResponse.json({ error: 'Ficha não encontrada.' }, { status: 404 }) }
     if (character.ownerId !== session.user.sub && character.masterId !== session.user.sub) { return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 }) }
@@ -33,7 +32,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params
     const body = await request.json().catch(() => null)
     if (!UUID_PATTERN.test(id) || !body || !body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) || typeof body.reason !== 'string' || !Number.isSafeInteger(body.expectedRevision) || typeof body.idempotencyKey !== 'string' || !UUID_PATTERN.test(body.idempotencyKey) || (body.sessionId !== undefined && (typeof body.sessionId !== 'string' || !UUID_PATTERN.test(body.sessionId))) || Object.keys(body).some(key => !['changes', 'reason', 'expectedRevision', 'idempotencyKey', 'sessionId'].includes(key))) { return NextResponse.json({ error: 'Alteração inválida.' }, { status: 400 }) }
-    await ensureAllTables()
+
     if (body.sessionId) { await (await import('@/lib/game-sessions')).assertGameSessionCharacter(session.user.sub, body.sessionId, id) }
     const result = await changeCharacterResources(session.user.sub, id, body.changes, body.reason, body.expectedRevision, body.idempotencyKey)
     const character = await getCommandCharacter(id)

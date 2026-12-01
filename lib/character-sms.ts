@@ -1,4 +1,4 @@
-import { pool, ensureAllTables } from '@/lib/db'
+import { pool } from '@/lib/db'
 import { CharacterCommandError } from '@/lib/character-commands'
 import type { PoolClient } from 'pg'
 import { SMS_NPC_SCHEMA } from './character-sms-npc-schema'
@@ -12,7 +12,7 @@ export function smsUuid(value: unknown): value is string { return typeof value =
 
 let schema: Promise<void> | undefined
 export async function ensureSmsSchema() {
-  await ensureAllTables()
+
   if (!pool) fail(503, 'O SMS da campanha requer PostgreSQL.')
   if (!schema) {
     schema = (async () => {
@@ -103,7 +103,7 @@ function validRecipient(ch: Character, role: Role) {
 }
 
 export async function smsSettings(campaignId: string, actorId: string) {
-  await ensureSmsSchema()
+
   const client = await pool!.connect()
   try {
     const a = await access(client,campaignId,actorId)
@@ -112,7 +112,7 @@ export async function smsSettings(campaignId: string, actorId: string) {
 }
 export async function setSmsSettings(campaignId: string, actorId: string, enabled: unknown) {
   if (typeof enabled !== 'boolean') fail(422, 'Configuração inválida.')
-  await ensureSmsSchema()
+
   const client = await pool!.connect()
   try {
     await client.query('BEGIN')
@@ -168,7 +168,7 @@ async function smsMember(client:PoolClient,campaignId:string,coterieId:string,ch
 }
 
 export async function smsContacts(campaignId: string, actorId: string, view?: 'player') {
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try {
     const a=await access(client,campaignId,actorId,view)
@@ -221,7 +221,7 @@ async function threadAndAccess(client:PoolClient,campaignId:string,actorId:strin
 }
 
 export async function smsThreads(campaignId:string,actorId:string,view?:'player'){
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try {
     const a=await access(client,campaignId,actorId,view)
@@ -249,7 +249,7 @@ export async function smsThreads(campaignId:string,actorId:string,view?:'player'
 }
 
 export async function smsMessages(campaignId:string,actorId:string,threadId:string,cursor?:string,view?:'player') {
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try{
     const {a,thread}=await threadAndAccess(client,campaignId,actorId,threadId,true,view)
@@ -306,7 +306,7 @@ export async function smsStart(campaignId:string,actorId:string,input:Record<str
   if(recipient && participantKey(sender)===participantKey(recipient))fail(422,'Destinatário inválido.')
   const selectedCoterieId=input.coterieId
   if(kind==='COTERIE'&&!smsUuid(selectedCoterieId))fail(422,'Coterie inválida.')
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try{
     await client.query('BEGIN')
@@ -351,7 +351,7 @@ export async function smsSend(campaignId:string,actorId:string,threadId:string,i
   const key=input.idempotencyKey,body=input.body
   if(!smsUuid(key)||typeof body!=='string'||body.trim().length<1||body.length>2000) fail(422,'Mensagem inválida.')
   const idempotencyKey=key,messageBody=body
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try {
     await client.query('BEGIN')
@@ -420,7 +420,7 @@ export async function smsSend(campaignId:string,actorId:string,threadId:string,i
 }
 
 export async function smsRead(campaignId:string,actorId:string,threadId:string,view?:'player'){
-  await ensureSmsSchema()
+
   const client=await pool!.connect()
   try{
     const {a}=await threadAndAccess(client,campaignId,actorId,threadId,false,view)

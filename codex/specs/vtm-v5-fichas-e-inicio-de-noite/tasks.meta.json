@@ -1,0 +1,28 @@
+{
+  "pbtResults": {},
+  "executionHistory": {},
+  "validation": {
+    "revalidatedAtBrt": "2026-10-13T00:56:00-03:00",
+    "passingTests": 468,
+    "testFiles": 34,
+    "types": "passed",
+    "build": "passed 2026-10-13 13:33 BRT; tsc separately passed",
+    "lintErrors": 0,
+    "lintWarnings": 4,
+    "pnpmAudit": { "low": 0, "moderate": 0, "high": 0, "critical": 0, "total": 0 },
+    "latestReviewAtBrt": "2026-10-13T13:33:00-03:00",
+    "masterRoleRegression": "resolved: mestre restored; 7 role tests passed",
+    "databaseConfigured": false,
+    "audit": { "low": 0, "moderate": 0, "high": 0, "critical": 0, "total": 0 },
+    "reportedPassingTestsBeforeFinalConsolidation": 332,
+    "postgresIntegration": "deferred: ../../backlog/integracao-postgresql.md; outside current memory-only dev scope",
+    "visualAccessibilityQa": "desirable, non-blocking; deferred to ../../backlog/qa-visual-responsividade.md",
+    "securityGate": "dependency audit passed; final staged review and functional scope remain pending"
+  },
+  "taskSummary": {
+    "completed": ["task-002", "task-003", "task-005", "task-008", "task-016"],
+    "inProgress": ["task-009", "task-010", "task-011"],
+    "blockedCount": 12,
+    "total": 20
+  }
+}

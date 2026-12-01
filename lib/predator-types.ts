@@ -45,12 +45,12 @@ export async function getPredatorTypeSettings(campaignId: string | null): Promis
   return row ? { enabledSources: row.enabled_sources, enabledCodes: row.enabled_codes, disabledCodes: row.disabled_codes } : defaultSettings()
 }
 
-export async function savePredatorTypeSettings(campaignId: string, settings: PredatorTypeSettings, userId: string) {
+export async function savePredatorTypeSettings(campaignId: string, settings: PredatorTypeSettings, userId: string, executor?: Pick<typeof db, 'execute'>) {
   if (!uuid.test(campaignId)) { throw new CharacterCommandError(400, 'Mesa inválida.') }
   const validated = sanitizePredatorTypeSettings(settings)
   if (!validated) { throw new CharacterCommandError(400, 'Configuração inválida.') }
   settings = validated
-  await db.transaction(async transaction => {
+  const save = async (transaction: Pick<typeof db, 'execute'>) => {
     const campaign = await transaction.execute<{ master_user_id: string; creation_policy: unknown }>(sql`SELECT master_user_id, creation_policy FROM campaigns WHERE id = ${campaignId}::uuid FOR UPDATE`)
     if (campaign.rows[0]?.master_user_id !== userId) { throw new CharacterCommandError(403, 'Acesso negado.') }
     if (campaign.rows[0].creation_policy) { throw new CharacterCommandError(409, 'As regras são definidas apenas na criação da mesa.') }
@@ -64,7 +64,9 @@ export async function savePredatorTypeSettings(campaignId: string, settings: Pre
       await transaction.execute(sql`UPDATE characters SET status = CASE WHEN status = 'APPROVED' THEN 'APPROVED' ELSE 'DRAFT' END, revision = revision + 1, validation_report = NULL, validated_at = NULL, updated_at = now() WHERE id = ${character.id}::uuid`)
       await transaction.execute(sql`INSERT INTO character_ledger_events (character_id, event_type, origin, payload, created_by_user_id) VALUES (${character.id}::uuid, 'PREDATOR_TYPE_SETTINGS_CHANGED', 'MASTER_ACTION', ${JSON.stringify({ campaignId, settings })}::jsonb, ${userId})`)
     }
-  })
+  }
+  if (executor) await save(executor)
+  else await db.transaction(save)
   return structuredClone(settings)
 }
 

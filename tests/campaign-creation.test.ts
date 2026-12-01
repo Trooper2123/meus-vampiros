@@ -5,7 +5,13 @@ const session = vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'test')
   return vi.fn()
 })
+const predatorSettings = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/auth0', () => ({ getSessionOrDev: session }))
+vi.mock('@/lib/predator-types', async importOriginal => {
+  const original = await importOriginal<typeof import('@/lib/predator-types')>()
+  predatorSettings.mockImplementation(original.savePredatorTypeSettings)
+  return { ...original, savePredatorTypeSettings: predatorSettings }
+})
 
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -49,6 +55,14 @@ it('persiste a configuração inicial e não retorna token de convite', async ()
   const stored = await db.execute<{ id: string; enabled_clan_codes: string[]; creation_policy: { exceptionCodes: string[] } }>(sql`SELECT id, enabled_clan_codes, creation_policy FROM campaigns WHERE master_user_id = 'narrator' AND name = ${name}`)
   expect(stored.rows[0]).toMatchObject({ enabled_clan_codes: ['BRUJAH'], creation_policy: { exceptionCodes: [] } })
   expect((await getPredatorTypeSettings(stored.rows[0].id)).enabledCodes).toEqual(['SIREN'])
+})
+
+it('reverte a campanha se uma configuração posterior falhar', async () => {
+  const name = campaignName()
+  predatorSettings.mockRejectedValueOnce(new Error('falha de inicialização'))
+  expect((await POST(request({ name }))).status).toBe(500)
+  const stored = await db.execute(sql`SELECT id FROM campaigns WHERE master_user_id = 'narrator' AND name = ${name}`)
+  expect(stored.rows).toHaveLength(0)
 })
 
 it('cria exceções predefinidas e recusa regra arbitrária', async () => {

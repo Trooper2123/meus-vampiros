@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { sql } from 'drizzle-orm'
 
 type Context={params:Promise<{id:string;limitId:string}>}
@@ -13,7 +13,7 @@ async function authorize(request:Request,context:Context){
  if(!uuid.test(id)||!uuid.test(limitId))return {error:response({error:'Identificador inválido.'},400)} as const
  const origin=request.headers.get('origin')
  if((origin&&origin!==new URL(request.url).origin)||request.headers.get('sec-fetch-site')==='cross-site')return {error:response({error:'Origem não permitida.'},403)} as const
- await ensureAllTables()
+
  const rows=await db.execute<{id:string}>(sql`SELECT id FROM campaigns WHERE id=${id}::uuid AND master_user_id=${session.user.sub}`)
  if(!rows.rows[0])return {error:response({error:'Acesso negado.'},403)} as const
  return {id,limitId} as const

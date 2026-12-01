@@ -1,9 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), ensure: vi.fn(), execute: vi.fn(), saveSettings: vi.fn(), createPolicy: vi.fn() }))
+const mocks = vi.hoisted(() => {
+  const transactionExecute = vi.fn()
+  const transaction = vi.fn(async (callback: (tx: { execute: typeof transactionExecute }) => unknown) => callback({ execute: transactionExecute }))
+  return { session: vi.fn(), ensure: vi.fn(), execute: vi.fn(), transactionExecute, transaction, saveSettings: vi.fn(), createPolicy: vi.fn() }
+})
 vi.mock('@/lib/auth0', () => ({ getSessionOrDev: mocks.session }))
-vi.mock('@/lib/db', () => ({ db: { execute: mocks.execute }, ensureAllTables: mocks.ensure }))
+vi.mock('@/lib/db', () => ({ db: { execute: mocks.execute, transaction: mocks.transaction } }))
 vi.mock('@/lib/predator-types', async original => ({ ...await original<typeof import('@/lib/predator-types')>(), savePredatorTypeSettings: mocks.saveSettings }))
 vi.mock('@/lib/campaign-invitations', async original => ({ ...await original<typeof import('@/lib/campaign-invitations')>(), createCampaignPolicy: mocks.createPolicy }))
 
@@ -15,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.session.mockResolvedValue({ user: { sub: 'narrator' } })
   mocks.execute.mockResolvedValue({ rows: [] })
+  mocks.transactionExecute.mockResolvedValue({ rows: [] })
   mocks.ensure.mockResolvedValue(undefined)
 })
 
@@ -54,7 +59,7 @@ it.each([null, { user: { sub: '' } }, { user: { sub: '  ' } }])('nega criação 
 })
 
 it('falha de banco retorna erro público sem detalhes internos', async () => {
-  mocks.ensure.mockRejectedValue(new Error('internal database credentials'))
+  mocks.execute.mockRejectedValue(new Error('internal database credentials'))
   const response = await GET()
   expect(response.status).toBe(500)
   expect(await response.json()).toEqual({ error: 'Não foi possível carregar as mesas.' })
@@ -63,13 +68,16 @@ it('falha de banco retorna erro público sem detalhes internos', async () => {
 it('cria mesa sem roles vinculada ao sub da sessão e ignora proprietário enviado no corpo', async () => {
   const id = '11111111-1111-4111-8111-111111111111'
   mocks.session.mockResolvedValue({ user: { sub: 'user' } })
-  mocks.execute.mockResolvedValueOnce({ rows: [{ id, name: 'Mesa', last_session_at: null }] })
+  mocks.transactionExecute.mockResolvedValueOnce({ rows: [{ id, name: 'Mesa', last_session_at: null }] })
   const response = await POST(new Request('http://localhost/api/campaigns', { method: 'POST', body: JSON.stringify({ name: 'Mesa', masterUserId: 'other', userId: 'other', enabledClanCodes: ['BRUJAH'], enabledPredatorCodes: ['SIREN'] }) }))
   expect(response.status).toBe(201)
-  const insert = new PgDialect().sqlToQuery(mocks.execute.mock.calls[0][0])
+  const insert = new PgDialect().sqlToQuery(mocks.transactionExecute.mock.calls[0][0])
   expect(insert.sql).toContain('INSERT INTO campaigns (master_user_id')
   expect(insert.params[0]).toBe('user')
   expect(insert.params).not.toContain('other')
-  expect(mocks.createPolicy).toHaveBeenCalledWith('user', id, [])
+  expect(mocks.createPolicy).toHaveBeenCalledWith('user', id, [], expect.anything())
   expect(mocks.saveSettings.mock.calls[0][2]).toBe('user')
+  expect(mocks.saveSettings.mock.calls[0][3]).toEqual(expect.objectContaining({ execute: mocks.transactionExecute }))
+  expect(mocks.createPolicy.mock.calls[0][3]).toEqual(expect.objectContaining({ execute: mocks.transactionExecute }))
+  expect(mocks.transaction).toHaveBeenCalledOnce()
 })

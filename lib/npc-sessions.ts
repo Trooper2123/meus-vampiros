@@ -91,21 +91,21 @@ export async function sessionNpcCommand(actorId:string,sessionId:string,input:un
 function updateNpcInstanceState(row: Instance,value: Record<string,unknown>) {
   const state={ ...row.state },changes=npcObject(value.state??{}),max=maxima(row.snapshot)
   npcKeys(changes,['healthDamage','willpowerDamage','hunger','conditions'])
-  if(changes.healthDamage!==undefined) { if(max.healthMax===null||!validateDamage(changes.healthDamage,max.healthMax)) { npcFail(422,'Dano de Vitalidade inválido ou máximo não definido.')}  state.healthDamage=changes.healthDamage as DamageTrack} 
-  if(changes.willpowerDamage!==undefined) { if(max.willpowerMax===null||!validateDamage(changes.willpowerDamage,max.willpowerMax)) { npcFail(422,'Dano de Vontade inválido ou máximo não definido.')}  state.willpowerDamage=changes.willpowerDamage as DamageTrack} 
-  if(changes.hunger!==undefined) { if(row.snapshot.data.creatureType!=='VAMPIRE') { npcFail(422,'Esta criatura não usa Fome vampírica.')}  state.hunger=npcInteger(changes.hunger,0,5)} 
-  if(changes.conditions!==undefined) { state.conditions=instanceConditions(changes.conditions) } 
-  if(value.active!==undefined&&typeof value.active!=='boolean') { npcFail(422,'Participação inválida.')} 
+  if(changes.healthDamage!==undefined) { if(max.healthMax===null||!validateDamage(changes.healthDamage,max.healthMax)) { npcFail(422,'Dano de Vitalidade inválido ou máximo não definido.')}  state.healthDamage=changes.healthDamage as DamageTrack}
+  if(changes.willpowerDamage!==undefined) { if(max.willpowerMax===null||!validateDamage(changes.willpowerDamage,max.willpowerMax)) { npcFail(422,'Dano de Vontade inválido ou máximo não definido.')}  state.willpowerDamage=changes.willpowerDamage as DamageTrack}
+  if(changes.hunger!==undefined) { if(row.snapshot.data.creatureType!=='VAMPIRE') { npcFail(422,'Esta criatura não usa Fome vampírica.')}  state.hunger=npcInteger(changes.hunger,0,5)}
+  if(changes.conditions!==undefined) { state.conditions=instanceConditions(changes.conditions) }
+  if(value.active!==undefined&&typeof value.active!=='boolean') { npcFail(422,'Participação inválida.')}
   return state
 }
 
 async function rollSessionNpc(value: Record<string,unknown>,row: Instance,provider: DiceProvider,tx: NpcTx,sessionId: string,id: string) {
   const modifier=npcInteger(value.modifier??0,-30,30),difficulty=npcInteger(value.difficulty,1,50),selected=poolFor(row,value),pool=Math.max(0,Math.min(50,selected.pool+modifier))
-  if(!['PUBLIC','SECRET'].includes(String(value.visibility))) { npcFail(422,'Visibilidade da rolagem inválida.')} 
+  if(!['PUBLIC','SECRET'].includes(String(value.visibility))) { npcFail(422,'Visibilidade da rolagem inválida.')}
   const hunger=row.snapshot.data.creatureType==='VAMPIRE'? Math.min(pool,row.state.hunger):0
   const roll=rollV5Pool(provider,pool,hunger,difficulty)
   let opposition: ReturnType<typeof rollV5Pool>|null=null,contest: ReturnType<typeof resolveBasicContest>|null=null
-  if(value.opponentInstanceId) { const opponent=await instance(tx,sessionId,npcId(value.opponentInstanceId)); if(!opponent.active||opponent.id===id) { npcFail(422,'Oponente inválido.')}  const p=poolFor(opponent,value,true); opposition=rollV5Pool(provider,p.pool,opponent.snapshot.data.creatureType==='VAMPIRE'? Math.min(p.pool,opponent.state.hunger):0,difficulty); contest=resolveBasicContest(roll.successes,opposition.successes)} 
+  if(value.opponentInstanceId) { const opponent=await instance(tx,sessionId,npcId(value.opponentInstanceId)); if(!opponent.active||opponent.id===id) { npcFail(422,'Oponente inválido.')}  const p=poolFor(opponent,value,true); opposition=rollV5Pool(provider,p.pool,opponent.snapshot.data.creatureType==='VAMPIRE'? Math.min(p.pool,opponent.state.hunger):0,difficulty); contest=resolveBasicContest(roll.successes,opposition.successes)}
   return { id,pool,origin: selected.origin,roll,opposition,contest,visibility: value.visibility,reason: npcText(value.reason,500,true) }
 }
 

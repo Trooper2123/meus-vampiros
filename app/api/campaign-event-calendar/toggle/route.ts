@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables, toggleCampaignEventCalendar } from '@/lib/db'
+import { toggleCampaignEventCalendar } from '@/lib/db'
 import { canManageCampaign } from '@/lib/auth/authorization'
 
 export async function PATCH(request: Request) {
@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Apenas o modelo.md pode alterar o calendário de eventos.' }, { status: 403 })
     }
 
-    await ensureAllTables()
+
 
     const { enabled: newEnabled } = await toggleCampaignEventCalendar(campaignId, enabled)
 

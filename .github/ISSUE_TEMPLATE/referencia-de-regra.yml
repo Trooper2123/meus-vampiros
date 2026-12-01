@@ -1,0 +1,47 @@
+name: Adicionar ou corrigir referência de regra
+description: Solicitar revisão de nomenclatura, regra ou referência bibliográfica V5.
+title: "[Referência V5]: "
+body:
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Tipo da solicitação
+      options:
+        - Adicionar referência
+        - Corrigir referência existente
+        - Corrigir nome canônico ou alias
+    validations:
+      required: true
+  - type: input
+    id: entity
+    attributes:
+      label: Entidade ou regra
+      description: Informe o ID/nome canônico em inglês e o tipo (predação, Disciplina, poder ou regra).
+    validations:
+      required: true
+  - type: input
+    id: publication
+    attributes:
+      label: Publicação, edição e idioma
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Seção, página impressa e página física do PDF (se conferida)
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: O que a fonte sustenta
+      description: Resuma a regra em português e explique o ajuste proposto. Não cole trechos extensos nem anexe PDFs.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Estado atual e evidência da correção
+      description: Inclua link/ID da referência existente ou explique que se trata de uma nova referência.
+    validations:
+      required: true

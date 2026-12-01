@@ -62,8 +62,8 @@ function resolveCharacterRollResult(mode: string,difficulty: number,provider: Di
   let result=['TAKING_HALF','AUTOMATIC'].includes(mode)? evaluateV5Roll([],[],targetDifficulty):rollV5Pool(provider,pool,hungerCount,targetDifficulty)
   if(mode==='TAKING_HALF'||mode==='AUTOMATIC') {
     let shortcut
-    try { shortcut=mode==='TAKING_HALF'? resolveTakingHalf(pool,difficulty):resolveAutomaticWin(pool,difficulty)} 
-    catch { throw new CharacterCommandError(422,'A parada não atende ao atalho solicitado.')} 
+    try { shortcut=mode==='TAKING_HALF'? resolveTakingHalf(pool,difficulty):resolveAutomaticWin(pool,difficulty)}
+    catch { throw new CharacterCommandError(422,'A parada não atende ao atalho solicitado.')}
     result={ ...result,...shortcut,totalFailure: shortcut.successes===0,outcome: shortcut.success? 'SUCCESS':'FAILURE' }
   }
   return result
@@ -78,8 +78,8 @@ function rollAttributeAndSpecialty(character: CommandCharacter,input: RollInput,
   if(['TEST','PREDATION','TAKING_HALF','AUTOMATIC'].includes(mode)&&(!Number.isSafeInteger(attribute)||attribute<1||attribute>5||!Number.isSafeInteger(skillDots)||skillDots<0||skillDots>5)) { throw new CharacterCommandError(422,'Atributo ou habilidade inválido na ficha.') }
   if(mode==='PREDATION'&&!normalizePredatorType(character.data.predatorTypeCode ?? character.data.predador)) { throw new CharacterCommandError(422,'Defina um tipo de predação válido antes de rolar.') }
   let bonus: number
-  try { bonus=specialtyRollBonus(input.specialtyId? [input.specialtyId]:[],skill,characterSpecialties(character),canUseSpecialties)} 
-  catch(error) { throw new CharacterCommandError(422,error instanceof Error? error.message:'Especialidade inválida.')} 
+  try { bonus=specialtyRollBonus(input.specialtyId? [input.specialtyId]:[],skill,characterSpecialties(character),canUseSpecialties)}
+  catch(error) { throw new CharacterCommandError(422,error instanceof Error? error.message:'Especialidade inválida.')}
   if(mode==='CHECK'&&input.clanContext!==undefined) { throw new CharacterCommandError(400,'Check não recebe modificadores de clã.') }
   if(input.clanContext?.communication&&(mode!=='TEST'||skill!=='tecnologia')) { throw new CharacterCommandError(422,'Comunicação Lasombra exige teste de Tecnologia.') }
   return { attribute,skillDots,bonus }
@@ -104,13 +104,13 @@ async function bloodClanAdjustment(mode: string,character: CommandCharacter,inpu
   const needsSeverity=mode!=='CHECK'&&(readClanConditions(character).some(condition => condition!=='COMPULSION_PENALTY')||input.clanContext?.communication)
   if(needsSeverity) {
     const policy=await getBloodPolicy(character.campaignId)
-    try { severity=calculateBloodPotencyEffects(character.data,policy.rulesetVersion,{ ...(character.gameState.bloodContext as BloodContext|undefined),characterRevision: character.revision,now: new Date().toISOString() },policy).baneSeverity} 
-    catch { throw new CharacterCommandError(422,'Não foi possível calcular a Gravidade da Perdição.')} 
+    try { severity=calculateBloodPotencyEffects(character.data,policy.rulesetVersion,{ ...(character.gameState.bloodContext as BloodContext|undefined),characterRevision: character.revision,now: new Date().toISOString() },policy).baneSeverity}
+    catch { throw new CharacterCommandError(422,'Não foi possível calcular a Gravidade da Perdição.')}
   }
   let adjustment: ReturnType<typeof clanRollAdjustment>={ modifiers: undefined,difficulty: undefined }
   if(mode!=='CHECK') {
-    try { adjustment=clanRollAdjustment(character,severity,input.clanContext)} 
-    catch(error) { throw new CharacterCommandError(422,error instanceof Error? error.message:'Contexto de clã inválido.')} 
+    try { adjustment=clanRollAdjustment(character,severity,input.clanContext)}
+    catch(error) { throw new CharacterCommandError(422,error instanceof Error? error.message:'Contexto de clã inválido.')}
   }
   return adjustment
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { sql } from 'drizzle-orm'
 
 type Context={params:Promise<{id:string}>}
@@ -11,7 +11,7 @@ async function access(context:Context){
  if(!user)return {error:reply({error:'Não autorizado.'},401)} as const
  const {id}=await context.params
  if(!uuid.test(id))return {error:reply({error:'Mesa inválida.'},400)} as const
- await ensureAllTables()
+
  const rows=await db.execute<{master:boolean;member:boolean;enabled:boolean}>(sql`
   SELECT master_user_id=${user} AS master,
    (master_user_id=${user} OR EXISTS(SELECT 1 FROM characters ch WHERE ch.campaign_id=campaigns.id AND ch.user_id=${user} AND ch.status<>'DELETED')) AS member,

@@ -199,18 +199,23 @@ async function closePersistentSession(sessionId: string, actorId: string, key: s
     if (operation.rows[0]) {
       const prior = operation.rows[0]
       if (prior.session_id !== sessionId || prior.actor_user_id !== actorId || Number(prior.expected_revision) !== expectedRevision) { return null }
+      await transaction.execute(sql`DELETE FROM session_chat_messages WHERE session_id = ${sessionId}::uuid`)
       return readSessionInTransaction(transaction, sessionId)
     }
 
     const locked = await transaction.execute<{ status: 'ACTIVE' | 'CLOSED'; revision: number }>(sql`SELECT status, revision FROM game_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`)
     const current = locked.rows[0]
     if (!current) { return null }
-    if (current.status === 'CLOSED') { return readSessionInTransaction(transaction, sessionId) }
+    if (current.status === 'CLOSED') {
+      await transaction.execute(sql`DELETE FROM session_chat_messages WHERE session_id = ${sessionId}::uuid`)
+      return readSessionInTransaction(transaction, sessionId)
+    }
     if (Number(current.revision) !== expectedRevision) { return null }
     const updated = await transaction.execute(sql`UPDATE game_sessions SET status = 'CLOSED', ended_at = now(), revision = revision + 1 WHERE id = ${sessionId}::uuid AND status = 'ACTIVE' AND revision = ${expectedRevision}`)
     if (!updated.rowCount) { return null }
     const saved = await transaction.execute(sql`INSERT INTO game_session_close_operations (idempotency_key, session_id, actor_user_id, expected_revision, resulting_revision) VALUES (${key}::uuid, ${sessionId}::uuid, ${actorId}, ${expectedRevision}, ${expectedRevision + 1}) ON CONFLICT DO NOTHING`)
     if (!saved.rowCount) { throw new CharacterCommandError(409, 'A chave já foi usada para outra operação.') }
+    await transaction.execute(sql`DELETE FROM session_chat_messages WHERE session_id = ${sessionId}::uuid`)
     return readSessionInTransaction(transaction, sessionId)
   })
 }
@@ -229,7 +234,5 @@ export async function closeGameSession(actorId: string, sessionId: string, input
   if (!access.isMaster) { throw new CharacterCommandError(403, 'Somente o Narrador atual pode encerrar a sessão.') }
   const closed = await closePersistentSession(sessionId, actorId, key, Number(value.expectedRevision))
   if (!closed) { throw new CharacterCommandError(session.status === 'ACTIVE' ? 409 : 403, 'A sessão mudou ou a chave já foi usada. Atualize o estado antes de tentar novamente.') }
-  try { await db.execute(sql`DELETE FROM session_chat_messages WHERE session_id = ${sessionId}::uuid`) }
-  catch (error) { console.error('session_chat_cleanup_failed', { sessionId, error: error instanceof Error ? error.name : 'unknown' }) }
   return sessionProjection(closed)
 }

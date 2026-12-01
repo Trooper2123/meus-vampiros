@@ -25,7 +25,7 @@ export default function Page() {
 
           <div className="flex flex-col gap-5">
             <p className="text-sm leading-6 text-muted-foreground">A autenticação é protegida pelo Auth0. Você será direcionado para inserir seu e-mail e sua senha com segurança.</p>
-            <a href="/auth/login?returnTo=/characters" className="button-primary flex w-full items-center justify-center gap-3 py-3">
+            <a href="/auth/login?returnTo=/create-characters" className="button-primary flex w-full items-center justify-center gap-3 py-3">
               Verifique seus Contratos <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           </div>

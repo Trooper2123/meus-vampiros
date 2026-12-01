@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { sql } from 'drizzle-orm'
 
 type Context = {params:Promise<{id:string}>}
@@ -17,7 +17,7 @@ async function actor(request:Request,context:Context,mutate:boolean) {
   if((origin&&origin!==new URL(request.url).origin)||request.headers.get('sec-fetch-site')==='cross-site')return {error:response({error:'Origem não permitida.'},403)} as const
   if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return {error:response({error:'Envie JSON.'},415)} as const
  }
- await ensureAllTables()
+
  const access=await db.execute<{master:boolean;member:boolean}>(sql`
   SELECT master_user_id=${session.user.sub} AS master,
    (master_user_id=${session.user.sub} OR EXISTS(

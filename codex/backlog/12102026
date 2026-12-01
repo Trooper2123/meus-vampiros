@@ -1,0 +1,79 @@
+Backlog prioritário — Fichas e início de noite
+Proposta de priorização para a próxima entrega do Meus Vampiros, fundamentada no livro base V5 e nos documentos de referência do projeto.
+P0
+1. Especialidades nas fichas
+Implementar seleção, cadastro, edição, validação e apresentação de especialidades vinculadas às habilidades.
+Regras confirmadas no livro base, p. 159:
+- Especialidade aplicável concede +1 dado, limitado a uma especialidade por rolagem.
+- Academics, Craft, Performance e Science concedem especialidade ao adquirir o primeiro ponto.
+- Uma especialidade adicional é gratuita na criação; outra pode vir do tipo de predação.
+- Para a maioria das habilidades, o limite de especialidades acompanha seus pontos.
+- Novas especialidades custam 3 XP.
+Aceite: seleção automática das especialidades gratuitas, cadastro de opções personalizadas mediante aprovação do Narrador e integração com o motor de rolagem.
+
+
+
+P0
+2. Implementação completa dos clãs
+Utilizar referencia-clas-vtm-v5.md e as regras oficiais habilitadas na campanha.
+Incluir disciplinas disponíveis, Bane, compulsão, características especiais, exceções de Caitiff e Thin-blood e dicas opcionais exclusivas do Narrador.
+Aceite: selecionar um clã deve atualizar regras e opções disponíveis sem aplicar efeitos duplicados; a ficha deverá apresentar suas características e restrições.
+
+
+
+P0
+3. Tipos de predação
+Utilizar referencia-tipos-predacao-vtm-v5.md, respeitando as fontes habilitadas para cada campanha.
+Aplicar especialidades, disciplinas, vantagens, defeitos e alterações de Humanidade, conforme o tipo. Preservar exceções para personagens recém-abraçados e Thin-bloods.
+Aceite: seleção, validação, aplicação idempotente, histórico dos efeitos e projeções distintas para jogador e Narrador.
+
+
+
+P0
+4. Recursos editáveis no resumo da ficha
+Permitir modificar recursos que variam durante a sessão, sem entrar no formulário completo de edição.
+Recursos iniciais:
+- Fome.
+- Vitalidade: dano superficial e agravado.
+- Força de Vontade: dano superficial e agravado.
+- Humanidade e manchas (Stains), com controle apropriado do Narrador.
+- Condições temporárias, quando implementadas.
+Aceite: alterações persistidas imediatamente, histórico com autor e motivo, limites mecânicos, sincronização entre visualizações e proteção contra alterações concorrentes.
+Valores máximos e valores atuais deverão permanecer separados.
+
+
+
+P0
+5. Awake — Iniciar Nova Noite
+Ação exclusiva do Narrador, vinculada a uma campanha ou sessão.
+Ao iniciar uma nova noite, o sistema executará a rotina de despertar para os vampiros elegíveis, registrando Rouse Checks, alterações de Fome e condições resultantes.
+Aceite: confirmação prévia, processamento individual, histórico, tratamento de torpor, proteção contra duplicação e resumo final para o Narrador.
+
+
+
+Regras de Awake verificadas no livro base
+O livro base, na seção Awakening, p. 219, estabelece que um vampiro normalmente realiza um Rouse Check ao despertar do sono diurno.
+Fluxo proposto para Awake
+Narrador seleciona Iniciar Nova Noite
+
+
+Validar personagens e condições de despertar
+
+
+Executar Rouse Check individual
+
+
+Sucesso (6–10)
+Fome não aumenta
+
+
+Falha (1–5)
+Fome aumenta em 1, salvo condição especial
+
+
+
+
+Verificar torpor, persistir eventos e exibir resumo
+
+
+Regra crítica: se um vampiro com Fome 5 falhar no Rouse Check de despertar, ele entra em torpor em vez de aumentar a Fome para 6. O sistema não deve tratar esse resultado como um despertar normal.

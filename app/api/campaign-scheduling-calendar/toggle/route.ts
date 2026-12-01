@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { toggleCampaignSchedulingCalendar, ensureAllTables } from '@/lib/db'
+import { toggleCampaignSchedulingCalendar } from '@/lib/db'
 import { canManageCampaign } from '@/lib/auth/authorization'
 
 export async function PATCH(request: Request) {
@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Apenas o modelo.md pode alterar o calendário de marcação.' }, { status: 403 })
     }
 
-    await ensureAllTables()
+
 
     const { enabled: newEnabled } = await toggleCampaignSchedulingCalendar(campaignId, enabled)
 

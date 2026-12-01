@@ -1,7 +1,7 @@
 import { getSessionOrDev } from '@/lib/auth0'
 import { NextResponse } from 'next/server'
 import { createCampaign, getCampaignsForMaster, hasMasterAccess } from '@/lib/campaigns'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { sql } from 'drizzle-orm'
 import { CharacterCommandError } from '@/lib/character-commands'
 import { createCampaignPolicy, validateCampaignExceptions } from '@/lib/campaign-invitations'
@@ -18,7 +18,7 @@ export async function GET() {
   try {
     const user = await getAuthenticatedUser()
     if (!user || !await hasMasterAccess(user)) { return NextResponse.json({ error: 'Não autorizado' }, { status: 401 }) }
-    await ensureAllTables()
+
     const campaigns = await getCampaignsForMaster(user.sub)
     return NextResponse.json({ campaigns, canCreate: true, clans: CLANS.map(({ code, name }) => ({ code, name })), predatorTypes: PREDATOR_TYPES.map(({ code, name, source }) => ({ code, name, source })) }, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
   } catch {
@@ -34,16 +34,16 @@ export async function POST(request: Request) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) { return NextResponse.json({ error: 'Dados da mesa inválidos.' }, { status: 400 }) }
     const { enabledClanCodes, enabledPredatorCodes, exceptionCodes } = readCampaignPolicy(body)
     const { name, theme, principios, averageXp, status, lastSessionAt, enableSchedulingCalendar } = readCampaignDetails(body)
-    const campaign = await createCampaign(user.sub, { name, theme, principios, averageXp: Number.isFinite(averageXp) ? averageXp : null, status, lastSessionAt, enabledClanCodes })
-
-    // Criar registro no calendário de marcação com valor padrão do checkbox
-    await db.execute(sql`
-      INSERT INTO campaign_scheduling_calendars (campaign_id, enabled)
-      VALUES (${campaign.id}, ${enableSchedulingCalendar})
-    `)
-    await savePredatorTypeSettings(campaign.id, { enabledSources: ['COREBOOK'], enabledCodes: enabledPredatorCodes as PredatorTypeCode[], disabledCodes: PREDATOR_TYPE_CODES.filter(code => !enabledPredatorCodes.includes(code)) }, user.sub)
-
-    await createCampaignPolicy(user.sub, campaign.id, exceptionCodes)
+    const campaign = await db.transaction(async transaction => {
+      const created = await createCampaign(user.sub, { name, theme, principios, averageXp: Number.isFinite(averageXp) ? averageXp : null, status, lastSessionAt, enabledClanCodes }, transaction)
+      await transaction.execute(sql`
+        INSERT INTO campaign_scheduling_calendars (campaign_id, enabled)
+        VALUES (${created.id}::uuid, ${enableSchedulingCalendar})
+      `)
+      await savePredatorTypeSettings(created.id, { enabledSources: ['COREBOOK'], enabledCodes: enabledPredatorCodes as PredatorTypeCode[], disabledCodes: PREDATOR_TYPE_CODES.filter(code => !enabledPredatorCodes.includes(code)) }, user.sub, transaction)
+      await createCampaignPolicy(user.sub, created.id, exceptionCodes, transaction)
+      return created
+    })
     return NextResponse.json({ campaign }, { status: 201, headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
   } catch (error) {
     return NextResponse.json({ error: error instanceof CharacterCommandError ? error.message : 'Não foi possível criar a mesa.' }, { status: error instanceof CharacterCommandError ? error.status : 500 })

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
-import { ensureAllTables, createCampaignEvent, getCampaignEventById, getCampaignEventCalendarStatus, getCampaignEventsByYear, updateCampaignEvent, deleteCampaignEvent } from '@/lib/db'
+import { createCampaignEvent, getCampaignEventById, getCampaignEventCalendarStatus, getCampaignEventsByYear, updateCampaignEvent, deleteCampaignEvent } from '@/lib/db'
 import { canManageCampaign } from '@/lib/auth/authorization'
 import { isUserInCampaign } from '@/lib/availability'
 import { REAL_MONTHS, REAL_WEEKDAYS, type EventFormData } from '@/lib/types/campaign-event'
@@ -44,7 +44,7 @@ function badRequest(message: string): NextResponse {
 
 export async function GET(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
 
     if (!session?.user) {
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
 
     if (!session?.user) {
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
 
     if (!session?.user) {
@@ -220,7 +220,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
 
     if (!session?.user) {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSessionOrDev } from '@/lib/auth0'
 import { canManageCampaign } from '@/lib/auth/authorization'
 import { isUserInCampaign } from '@/lib/availability'
-import { ensureAllTables, getCampaignEventCalendarStatus, toggleCampaignEventCalendar, updateCampaignEventCalendarConfig } from '@/lib/db'
+import { getCampaignEventCalendarStatus, toggleCampaignEventCalendar, updateCampaignEventCalendarConfig } from '@/lib/db'
 import type { CampaignCalendarMode } from '@/lib/types/campaign-event'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -14,7 +14,7 @@ function cleanNames(names: unknown): string[] {
 
 export async function GET(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
     if (!session?.user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
 
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    await ensureAllTables()
+
     const session = await getSessionOrDev()
     if (!session?.user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
 

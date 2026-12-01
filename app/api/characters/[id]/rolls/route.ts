@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { notesActor, notesBody, notesResponse } from '@/lib/notes-http'
 import { getSessionOrDev } from '@/lib/auth0'
 import { characterBackgroundAvailability } from '@/lib/background-availability'
-import { db, ensureAllTables } from '@/lib/db'
+import { db } from '@/lib/db'
 import { coterieBackgroundAvailability } from '@/lib/background-availability'
 import { CharacterCommandError, getCommandCharacter } from '@/lib/character-commands'
 import { executeCharacterRoll, type RollInput } from '@/lib/character-rolls'
@@ -24,7 +24,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (!session?.user?.sub) { return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 }) }
     const { id } = await context.params
     if (!UUID_PATTERN.test(id)) { return NextResponse.json({ error: 'Ficha inválida.' }, { status: 400 }) }
-    await ensureAllTables()
+
     const character = await getCommandCharacter(id)
     if (!character) { return NextResponse.json({ error: 'Ficha não encontrada.' }, { status: 404 }) }
     if (character.ownerId !== session.user.sub && character.masterId !== session.user.sub) { return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 }) }
@@ -44,7 +44,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = await notesBody(request)
     if (invalidRollCore(id, body) || invalidRollContext(body)) { return NextResponse.json({ error: 'Intenção de rolagem inválida.' }, { status: 400 }) }
     const intent = body as RollInput & { sessionId?: string }
-    await ensureAllTables()
+
     if (intent.sessionId) { await (await import('@/lib/game-sessions')).assertGameSessionCharacter(actorId, intent.sessionId, id) }
     const input = { ...intent }
     delete input.sessionId

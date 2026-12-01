@@ -1,4 +1,5 @@
-import { ensureAllTables, pool } from '@/lib/db'
+import { ensureAllTables, pool, syncMasterResearchCatalog } from '@/lib/db'
+import { ensureSmsSchema } from '@/lib/character-sms'
 import { Pool } from 'pg'
 import { readFile } from 'node:fs/promises'
 
@@ -17,6 +18,8 @@ export default async function setup() {
     await schemaPool.query(await readFile(new URL('../migrations/20261029_session_notes_images.sql', import.meta.url), 'utf8'))
     await schemaPool.query(await readFile(new URL('../migrations/20261101_session_hub_collaboration.sql', import.meta.url), 'utf8'))
     await schemaPool.query(await readFile(new URL('../migrations/20261102_notes_markers_search.sql', import.meta.url), 'utf8'))
+    await ensureSmsSchema()
+    await syncMasterResearchCatalog()
   } finally {
     await schemaPool.end()
     await pool?.end()

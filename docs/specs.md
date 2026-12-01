@@ -1,0 +1,37 @@
+# Especificações e decisões
+
+Este arquivo é o índice durável dos requisitos e decisões do projeto. Detalhes executáveis ficam nas SPECs locais em `.codex/specs/`; o plano e o status consolidados ficam em [plan.md](plan.md) e [tasks.md](tasks.md).
+
+## Fonte atual
+
+- Arquitetura de informação e separação front-end/back-end: SPEC detalhada de trabalho em `.codex/specs/arquitetura-informacao/` (cópia local); o escopo e as decisões duráveis ficam resumidos neste arquivo, no plano e nas tasks.
+- Índice local de SPECs: `.codex/specs/README.md` (cópia local).
+- Mapa de rotas/APIs existente: [documento legado](../codex/ARQUITETURA-INFORMACAO-DEVELOP.md), preservado para compatibilidade durante reconciliação.
+
+## Decisões vigentes
+
+- UI: páginas em `app/**/page.tsx` e componentes em `components/**`.
+- HTTP: adaptadores Next.js em `app/api/**/route.ts`; manter nesse local.
+- Servidor: domínio, autorização e acesso a dados em módulos server-side de `lib/**`.
+- Organizar por fatias pequenas e contextos: público, arquivo pessoal, jogador, Narrador, sessão, catálogos, conhecimento e mídia.
+- Não mudar rotas, contratos, schema ou permissões em uma extração estrutural sem requisito e validação próprios.
+- Jogador e Narrador são visões contextuais determinadas por identidade e vínculo com o recurso, não roles globais.
+- Disponibilidade temporária da UI: somente `/create-characters` e fluxos públicos de autenticação permanecem liberados; demais páginas mostram “Em construção”. Isso não bloqueia APIs nem substitui autorização.
+- Schema PostgreSQL deve ser preparado pelo fluxo administrativo de deploy, não automaticamente em requisições normais. Leituras de catálogos não sincronizam nem regravam dados de referência.
+
+## Visões de acesso
+
+| Visão | Escopo esperado |
+|---|---|
+| Público/autenticação | Entrada e fluxos de login |
+| Arquivo pessoal | Perfil e personagens próprios ou explicitamente autorizados |
+| Jogador | Dados próprios e conteúdo compartilhado; sem segredos do Narrador |
+| Narrador | Gestão e dados privados das campanhas de sua propriedade/contexto autorizado |
+| Sessão | Estado, comunicação, rolagens e mídia filtrados por participação e visibilidade |
+| Catálogo/conhecimento/mídia | Regras, notas e arquivos conforme policy, propriedade e vínculo |
+
+As verificações são server-side. Jogador e Narrador são contextos de acesso por vínculo, não roles globais. Confirmar cada endpoint durante o inventário antes de mover lógica.
+
+## Arquivo histórico
+
+`codex/specs/` contém documentos importados, rascunhos e registros de ciclos anteriores. Não iniciar SPEC nova nessa árvore. Reconciliar conteúdos em tarefas próprias e preservar o histórico.
