@@ -79,6 +79,7 @@
     "@humanwhocodes/module-importer@1.0.1": true
   },
   "overrides": {
-    "cross-spawn": "7.1.0"
+    "cross-spawn": "7.1.0",
+    "minimatch": "11.0.9"
   }
 }

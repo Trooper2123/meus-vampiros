@@ -18,5 +18,7 @@ minimumReleaseAgeExclude:
   - '@aws-sdk/s3-request-presigner@3.1150.0'
   - '@aws-sdk/token-providers@3.1150.0'
 overrides:
+  cross-spawn: 7.1.0
+  minimatch: 11.0.9
   hono: 4.12.25
   '@vercel/cli-config>zod': 4.6.7

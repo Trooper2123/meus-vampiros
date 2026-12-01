@@ -1,3 +1,9 @@
+## [2026-12-01 17:22 BRT] - fix - Remover vulnerabilidades moderadas do toolchain
+
+- Arquivos principais: `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `docs/tasks.md` e este changelog.
+- A auditoria completa apontava `minimatch@10.2.6` no toolchain ESLint/TypeScript-ESLint. Overrides de npm e pnpm agora fixam `minimatch@11.0.9`; o override existente de `cross-spawn` também fica declarado nos dois gerenciadores.
+- Validação: `npm audit --json` e `pnpm audit --json` sem vulnerabilidades; `pnpm why minimatch` confirma 11.0.9; 26 testes focados, TypeScript e build aprovados; lint com 0 erros e 10 avisos existentes.
+
 ## [2026-12-01 16:38 BRT] - fix - Corrigir achados da auditoria ponytail
 
 - Arquivos principais: `app/api/campaigns/route.ts`, `lib/campaigns.ts`, `lib/campaign-invitations.ts`, `lib/predator-types.ts`, `lib/db.ts`, `app/api/migrate/route.ts`, `tests/`, `.github/workflows/quality-ci.yml`, `package.json`, lockfiles, `README.md`, `docs/plan.md` e `docs/tasks.md`.
