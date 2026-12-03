@@ -45,9 +45,9 @@ export function DisciplinePowerRow({ disciplineName, maxLevel, disciplineIndex, 
   return <tr className="hover:bg-muted/5">
     <td className="p-2 font-bold text-muted-foreground">Nível {powerIndex + 1}
       <dialog ref={dialog} id={`${base}-dialog`} aria-labelledby={`${base}-title`} onClose={() => setOpen(false)} className="m-auto max-h-[90dvh] w-[min(64rem,95vw)] overflow-y-auto border border-border bg-card p-5 text-foreground backdrop:bg-background/80">
-        <div className="mb-5 flex items-start justify-between gap-4"><div><p className="eyebrow">{discipline?.name ?? disciplineName} · até nível {maxLevel}</p><h2 id={`${base}-title`} className="mt-2 font-serif text-2xl">Selecionar poder de Disciplina</h2></div><button autoFocus type="button" className="button-ghost" onClick={() => dialog.current?.close()}>Cancelar</button></div>
+        <div className="mb-5 flex items-start justify-between gap-4"><div><p className="eyebrow">{disciplineName} · até nível {maxLevel}</p><h2 id={`${base}-title`} className="mt-2 font-serif text-2xl">Selecionar poder de Disciplina</h2></div><button autoFocus type="button" className="button-ghost" onClick={() => dialog.current?.close()}>Cancelar</button></div>
         <div className="mb-5 grid gap-4 sm:grid-cols-2">
-          <label className="sheet-field"><span>Disciplina da ficha</span><select className="select" value={discipline?.id ?? ''} disabled><option value={discipline?.id ?? ''}>{discipline?.name ?? disciplineName}</option></select></label>
+          <label className="sheet-field"><span>Disciplina da ficha</span><select className="select" value={discipline?.id ?? ''} disabled><option value={discipline?.id ?? ''}>{disciplineName}</option></select></label>
           <label className="sheet-field"><span>Nível do poder</span><select className="select" value={level} onChange={event => setLevel(event.target.value)}><option value="">Todos até nível {maxLevel}</option>{Array.from({ length: maxLevel }, (_, index) => <option key={index + 1} value={index + 1}>Nível {index + 1}</option>)}</select></label>
         </div>
         {!discipline && <p role="alert" className="text-sm text-primary">Escolha uma Disciplina do catálogo na ficha para consultar seus poderes.</p>}
@@ -60,6 +60,6 @@ export function DisciplinePowerRow({ disciplineName, maxLevel, disciplineIndex, 
         </article>)}</div>
       </dialog>
     </td>
-    {fields.map(([field, suffix, label]) => <td key={field} className="p-1"><input type="hidden" name={`${base}-${suffix}`} value={value[field]} /><button type="button" className="w-full min-h-10 bg-transparent p-1 text-left text-sm font-normal hover:bg-muted/20" title={value[field] || label} aria-label={`${label}: ${value[field] || 'Não preenchido'}. Selecionar poder de ${discipline?.name ?? disciplineName}, até nível ${maxLevel}`} aria-haspopup="dialog" aria-controls={`${base}-dialog`} onClick={show}><span className={`line-clamp-2 max-w-[220px] break-words ${value[field] ? '' : 'text-muted-foreground'}`}>{value[field] || label}</span></button></td>)}
+    {fields.map(([field, suffix, label]) => <td key={field} className="p-1"><input type="hidden" name={`${base}-${suffix}`} value={value[field]} /><button type="button" className="w-full min-h-10 bg-transparent p-1 text-left text-sm font-normal hover:bg-muted/20" title={value[field] || label} aria-label={`${label}: ${value[field] || 'Não preenchido'}. Selecionar poder de ${disciplineName}, até nível ${maxLevel}`} aria-haspopup="dialog" aria-controls={`${base}-dialog`} onClick={show}><span className={`line-clamp-2 max-w-[220px] break-words ${value[field] ? '' : 'text-muted-foreground'}`}>{value[field] || label}</span></button></td>)}
   </tr>
 }

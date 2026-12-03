@@ -127,5 +127,5 @@ describe('API de XP com autorização e persistência PostgreSQL', () => {
     expect((await batchGrant(request(body, 'POST'), context)).status).toBe(200)
     expect((await balances())).toEqual([15, 15, 10])
     expect((await ledger())).toHaveLength(2)
-  })
+  }, 60_000)
 })

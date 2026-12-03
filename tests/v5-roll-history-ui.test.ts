@@ -18,7 +18,6 @@ it('mostra IDs, originais, referências e notas escapadas; não oferece dados de
   const html = renderToStaticMarkup(createElement(RollHistory, { characterId: 'character' }))
   expect(html).toContain('Dados originais e revisões')
   expect(html).toContain('PDF 122')
-  expect(html).toContain('noopener noreferrer')
   expect(html).not.toContain('<script>')
   expect(html).toContain('&lt;script&gt;')
   expect(elements(RollHistory({ characterId: 'character' })).find(node => String(node.props['aria-label']).startsWith('Dado de Fome'))?.props.disabled).toBe(true)

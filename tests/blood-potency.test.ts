@@ -1,20 +1,24 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { sql } from 'drizzle-orm'
+import { db } from '@/lib/db'
 import { calculateBloodPotencyEffects } from '@/lib/vtm-v5/blood-potency'
 import { BloodPotencySummary } from '@/components/character-summary/blood-potency-summary'
-import { devCreateCampaign, devCreateCharacter } from '@/lib/dev-db'
 import { getCharacterBloodPotencyEffects } from '@/lib/character-blood-potency'
 import { createCharacter, updateCharacter } from '@/lib/characters'
+import { createTestCampaign, createTestCharacter, preparePostgresTest } from './postgres-test-helpers'
 
 const auth = vi.hoisted(() => ({ actor: 'owner' }))
 vi.mock('@/lib/auth0', () => ({ getSessionOrDev: () => auth.actor ? { user: { sub: auth.actor } } : null }))
 import { GET } from '@/app/api/characters/[id]/blood-potency-effects/route'
 
 describe('Potência do Sangue CORE_V5', () => {
-  beforeEach(() => {
-    vi.stubEnv('NODE_ENV', 'test'); vi.stubEnv('DATABASE_URL', '')
-    global.__devDb = undefined; auth.actor = 'owner'
+  let campaignId: string
+  beforeEach(async () => {
+    preparePostgresTest()
+    campaignId = (await createTestCampaign('narrator')).id
+    auth.actor = 'owner'
   })
   it.each([
     [0, 0, 1, 0, 0, 0], [1, 1, 1, 0, 1, 1], [2, 1, 2, 1, 1, 1],
@@ -44,39 +48,35 @@ describe('Potência do Sangue CORE_V5', () => {
     expect(calculateBloodPotencyEffects({ 'potencia-de-sangue': 5 }).feedingPenalty.params).toEqual({ animalAndBaggedMultiplier: 0, humanReductionPenalty: 1, minimumHungerWithoutKilling: 2 })
   })
   it('recalcula ao consultar, limita acesso e não grava estado/ledger', async () => {
-    const campaign = devCreateCampaign('narrator', { name: 'Mesa', theme: null, principios: null, averageXp: 0, status: 'Ativa', lastSessionAt: null })
-    const character = devCreateCharacter('owner', { campaignId: campaign.id, data: { 'potencia-de-sangue': 3, 'surto-de-sangue': 999, fome: 3 } })
-    const previous = structuredClone(character)
+    const character = await createTestCharacter('owner', campaignId, 'Helena', { 'potencia-de-sangue': 3, 'surto-de-sangue': 999, fome: 3 })
     const context = { params: Promise.resolve({ id: character.id }) }
+    const before = await db.execute(sql`SELECT data, game_state FROM characters WHERE id = ${character.id}::uuid`)
     expect((await getCharacterBloodPotencyEffects(character.id, 'owner')).bloodSurgeDice).toBe(2)
     expect((await getCharacterBloodPotencyEffects(character.id, 'narrator')).bloodSurgeDice).toBe(2)
-    expect(character).toEqual(previous)
-    expect(global.__devDb!.characterLedgerEvents).toHaveLength(0)
+    expect((await db.execute(sql`SELECT data, game_state FROM characters WHERE id = ${character.id}::uuid`)).rows).toEqual(before.rows)
+    expect((await db.execute(sql`SELECT id FROM character_ledger_events WHERE character_id = ${character.id}::uuid`)).rows).toHaveLength(0)
     auth.actor = 'other'
     expect((await GET(new Request('http://localhost'), context)).status).toBe(403)
     auth.actor = ''
     expect((await GET(new Request('http://localhost'), context)).status).toBe(401)
     auth.actor = 'owner'
     expect((await GET(new Request('http://localhost'), { params: Promise.resolve({ id: 'invalid' }) })).status).toBe(400)
-    character.data['potencia-de-sangue'] = 4
+    await db.execute(sql`UPDATE characters SET data = data || '{"potencia-de-sangue":4}'::jsonb WHERE id = ${character.id}::uuid`)
     const response = await GET(new Request('http://localhost'), context)
     expect((await response.json()).superficialMendAmount).toBe(3)
     expect(response.headers.get('cache-control')).toContain('no-store')
-    character.campaignId = null
+    await db.execute(sql`UPDATE characters SET campaign_id = NULL WHERE id = ${character.id}::uuid`)
     await expect(getCharacterBloodPotencyEffects(character.id, 'narrator')).rejects.toMatchObject({ status: 403 })
   })
   it('rejeita derivados forjados e conserva danos/Fome ao editar Potência', async () => {
-    await expect(createCharacter('owner', { data: { 'potencia-de-sangue': 2, 'bonus-de-poder': 999 } })).rejects.toMatchObject({ status: 422 })
-    const character = await createCharacter('owner', { data: { 'potencia-de-sangue': 1 } })
-    const stored = global.__devDb!.characters.find(entry => entry.id === character.id)!
-    stored.data.fome = 4
-    stored.gameState = { ...stored.gameState, hunger: 4, healthDamage: { superficial: 2, aggravated: 1 } }
-    const previous = structuredClone(stored.gameState)
-    await expect(updateCharacter(stored.id, 'owner', { data: { 'surto-de-sangue': 50 }, expectedRevision: 0 })).rejects.toMatchObject({ status: 422 })
-    await updateCharacter(stored.id, 'owner', { data: { 'potencia-de-sangue': 3 }, expectedRevision: 0 })
-    expect(stored.gameState.hunger).toBe(previous.hunger)
-    expect(stored.gameState.healthDamage).toEqual(previous.healthDamage)
-    expect((await getCharacterBloodPotencyEffects(stored.id, 'owner')).bloodSurgeDice).toBe(2)
+    await expect(createCharacter('owner', { name: 'Inválida', data: { 'potencia-de-sangue': 2, 'bonus-de-poder': 999 } })).rejects.toMatchObject({ status: 422 })
+    const character = await createCharacter('owner', { name: 'Helena', data: { 'potencia-de-sangue': 1, fome: 4 } })
+    await db.execute(sql`UPDATE characters SET game_state = '{"hunger":4,"healthDamage":{"superficial":2,"aggravated":1}}'::jsonb WHERE id = ${character.id}::uuid`)
+    await expect(updateCharacter(character.id, 'owner', { data: { 'surto-de-sangue': 50 }, expectedRevision: 0 })).rejects.toMatchObject({ status: 422 })
+    await updateCharacter(character.id, 'owner', { data: { 'potencia-de-sangue': 3 }, expectedRevision: 0 })
+    const stored = await db.execute<{ game_state: Record<string, unknown> }>(sql`SELECT game_state FROM characters WHERE id = ${character.id}::uuid`)
+    expect(stored.rows[0].game_state).toMatchObject({ hunger: 4, healthDamage: { superficial: 2, aggravated: 1 } })
+    expect((await getCharacterBloodPotencyEffects(character.id, 'owner')).bloodSurgeDice).toBe(2)
   })
   it('mostra os seis campos somente leitura e erro de tabela ausente', () => {
     const html = renderToStaticMarkup(createElement(BloodPotencySummary, { draft: { 'potencia-de-sangue': 3 } }))

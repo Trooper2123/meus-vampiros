@@ -10,6 +10,7 @@ afterEach(() => vi.unstubAllEnvs())
 
 it('sessão dev usa o perfil comum sem consultar ou modificar o banco', async () => {
   vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('DEV_AUTH_BYPASS', '1')
   const session = await getSessionOrDev()
   expect(session?.user.sub).toBe('dev|local')
   expect(session!.user).not.toHaveProperty('https://meus-vampiros.app/roles')

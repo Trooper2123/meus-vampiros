@@ -85,7 +85,7 @@ describe('segurança dos serviços de predação no PostgreSQL', () => {
     expect(await readCharacter(character.id)).toMatchObject({ revision: 0, data: {} })
   })
 
-  it('override só pode ser gravado pelo Narrador atual e invalida aprovação', async () => {
+  it('override só pode ser gravado pelo Narrador atual e preserva aprovação', async () => {
     const campaign = await createTestCampaign('test|predator-master')
     const character = await createTestCharacter('test|predator-owner', campaign.id, 'Ficha', { humanidade: 7 })
     await db.execute(sql`UPDATE characters SET status = 'APPROVED' WHERE id = ${character.id}::uuid`)
@@ -93,16 +93,16 @@ describe('segurança dos serviços de predação no PostgreSQL', () => {
     const override = { ...operation, masterOnly: true, eventType: 'PREDATOR_TYPE_OVERRIDE_CREATED' }
     await expect(persistPredatorTypeData(character.id, input, 'test|predator-owner', override)).rejects.toMatchObject({ status: 403 })
     await persistPredatorTypeData(character.id, input, 'test|predator-master', override)
-    expect(await readCharacter(character.id)).toMatchObject({ status: 'DRAFT', data: { humanidade: 7, predatorTypeOverrides: input.predatorTypeOverrides } })
+    expect(await readCharacter(character.id)).toMatchObject({ status: 'APPROVED', data: { humanidade: 7, predatorTypeOverrides: input.predatorTypeOverrides } })
   })
 
-  it('alterar configuração invalida aprovação e audita apenas fichas afetadas', async () => {
+  it('alterar configuração preserva aprovação e audita apenas fichas afetadas', async () => {
     const campaign = await createTestCampaign('test|predator-master')
     const character = await createTestCharacter('test|predator-owner', campaign.id, 'Na mesa', { predatorTypeCode: 'SIREN' })
     const other = await createTestCharacter('test|predator-owner', null, 'Independente', { predatorTypeCode: 'SIREN' })
     await db.execute(sql`UPDATE characters SET status = 'APPROVED', validation_report = '{"valid":true}'::jsonb WHERE id IN (${character.id}::uuid, ${other.id}::uuid)`)
     await savePredatorTypeSettings(campaign.id, { ...settings, disabledCodes: ['SIREN'] }, 'test|predator-master')
-    expect(await readCharacter(character.id)).toMatchObject({ status: 'DRAFT', revision: 1, validation_report: null })
+    expect(await readCharacter(character.id)).toMatchObject({ status: 'APPROVED', revision: 1, validation_report: null })
     expect(await readCharacter(other.id)).toMatchObject({ status: 'APPROVED', revision: 0 })
     expect(await ledgerCount(character.id)).toBe(1)
   })

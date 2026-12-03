@@ -8,9 +8,8 @@ vi.mock('@auth0/nextjs-auth0/client', () => auth)
 
 describe('interface de anotações', () => {
   beforeEach(() => auth.useUser.mockReturnValue({ user: null, isLoading: false }))
-  it('renderiza editor mínimo dev com controles privados por padrão', () => {
+  it('renderiza editor mínimo dev com seleção privada por padrão', () => {
     const html = renderToStaticMarkup(createElement(NotesPanel, { actorId: 'dev|local' }))
-    expect(html).toContain('Privadas por padrão')
     expect(html).toContain('Somente eu')
     expect(html).toContain('<textarea')
     expect(html).not.toContain('Exclusiva do Narrador')

@@ -9,10 +9,10 @@ const render = () => renderToStaticMarkup(createElement(CampaignXpHistory, { cam
 it('apresenta contador, filtros, saldo e compra sem inventar níveis de especialidade', () => {
   state.data = { page: 1, unread: 1, total: 1, characters: [{ id: 'ficha', name: 'Rai', totalXp: 20, spentXp: 3, availableXp: 17, recentPurchases: [{ traitName: 'Agarrar', xpAmount: 3 }] }], entries: [{ id: 'evento', characterId: 'ficha', characterName: 'Rai', player: 'Jogador de teste', type: 'XP_SPENT', category: 'SPECIALTY', traitName: 'Agarrar', previousValue: null, newValue: null, xpAmount: 3, createdAt: '2026-10-25T12:00:00Z', viewed: false, source: 'XP' }] }
   const html = render()
-  for (const text of ['1 nova compra', 'Categoria', 'Visualização', 'Recebido: 20 XP', 'Gasto: 3 XP', 'Disponível: 17 XP', 'Agarrar', '3 XP', 'Jogador de teste', 'Consultar histórico completo', 'Marcar registros desta página']) expect(html).toContain(text)
+  for (const text of ['1 não visualizada', 'Categoria', 'Visualização', 'Recebido: 20 XP', 'Gasto: 3 XP', 'Disponível: 17 XP', 'Agarrar', '3 XP', 'Jogador de teste', 'Consultar histórico completo', 'Marcar registros desta página']) expect(html).toContain(text)
   expect(html).not.toContain('→')
   expect(html).toContain('<time')
-  expect(html).toContain('<summary')
+  expect(html).toContain('class="campaign-module-list"')
 })
 it('não mantém dados privados visíveis ao falhar a revalidação', () => {
   state.error = new Error('Acesso negado')

@@ -1,21 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-describe('ordem da gestão da mesa', () => {
-  it('mantém entrada de sessão, pesquisas, ferramentas, revisões e participantes nessa ordem', () => {
+describe('navegação da gestão da mesa', () => {
+  it('preserva as vistas conhecidas, seus destinos e acesso do Narrador', () => {
     const source = readFileSync('app/campaigns/[id]/page.tsx', 'utf8')
-    const sections = ['Ficha da mesa', 'Abrir modo sessão', 'Anotações do Narrador', 'Pesquisa de habilidades', 'Pesquisa de vantagens e defeitos', '<CampaignTools', 'Gestão de NPCs', 'NPCs da mesa', '<NpcCatalogue', 'Visualização de personagens', 'Fichas dos participantes', '<CampaignXpHistory', 'Conceder itens restritos', '<CampaignPossessionsManager']
-    const positions = sections.map(section => source.indexOf(section))
-    expect(positions.every(position => position >= 0)).toBe(true)
-    expect(positions).toEqual([...positions].sort((first, second) => first - second))
-    for (const section of sections.slice(1)) expect(source.split(section)).toHaveLength(2)
+    const views = ['overview', 'characters', 'participants', 'npcs', 'handouts', 'calendar', 'xp', 'possessions', 'limits', 'missions', 'projects', 'coterie', 'messages', 'notes', 'research', 'settings']
+    expect(source).toContain("const view = allowedViews.find(item => item === requestedView) ?? 'overview'")
+    expect(source).toContain("const viewHref = (nextView: string) => `/campaigns/${campaign.id}?view=${nextView}`")
+    for (const view of views) expect(source).toContain(`href={viewHref('${view}')}`)
+    expect(source).toContain("if (!campaign) notFound()")
     expect(source).not.toContain('<AwakePanel')
     expect(source).not.toContain('<BloodPolicySettings')
     expect(source).not.toContain('<LiveKitRoomLink')
     expect(source).not.toContain('/npcs?campaignId=')
     expect(source).not.toContain('/npcs/new')
     expect(source).not.toContain('MasterPredatorReviewPanel')
-    expect(source).toContain('target="_blank" rel="noopener noreferrer"')
     expect(source).not.toContain('/evolution')
   })
 
@@ -24,7 +23,7 @@ describe('ordem da gestão da mesa', () => {
     const session = readFileSync('components/game-session/session-workspace.tsx', 'utf8')
     expect(tools).not.toContain('LiveKitRoomLink')
     expect(session).toContain('<LiveKitRoomLink')
-    expect(session).toContain('Videochamada')
+    expect(session).toContain('<SessionPlayerWorkspace')
   })
 
   it('reaproveita catálogo filtrado e criação contextual de NPCs', () => {

@@ -11,7 +11,7 @@ it('Police Detective substitui Mental 4 por Investigation 6, sem somar os pools'
   const data=NPC_TEMPLATES[0].data
   expect(npcPool(data,'mental','investigacao')).toEqual({pool:6,origin:'Investigação'})
   expect(npcPool(data,'mental').pool).toBe(4)
-  expect(NPC_TEMPLATES.filter(t=>t.official)).toHaveLength(1)
+  expect(NPC_TEMPLATES[0]).toMatchObject({ official: true, data: { name: 'Detetive de polícia' } })
 })
 it.each([0,8,2.5,null])('rejeita ameaça inválida %s',threatLevel=>expect(()=>validateNpc({...simple,threatLevel})).toThrow())
 it('rejeita intermediária sem pools/recursos, pools negativos e duplicados',()=>{

@@ -23,7 +23,7 @@ it('Narrador prepara revelação oculta e jogador não recebe ações de gestão
   const endpoint = '/api/sessions/session/reveals'
   const master = render(<SessionReveals sessionId="session" active />, { [endpoint]: { canManage: true, reveals: [] } })
   expect(master).toContain('Salvar como não revelado')
-  expect(master).toContain('Texto da revelação')
+  expect(master).toContain('Texto do boato ou fofoca')
   const player = render(<SessionReveals sessionId="session" active />, { [endpoint]: { canManage: false, reveals: [] } })
   expect(player).not.toContain('Salvar como não revelado')
   expect(player).not.toContain('<form')

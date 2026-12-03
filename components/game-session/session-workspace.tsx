@@ -94,7 +94,7 @@ function SessionWorkspace({ campaignId, actorId, campaignName }: Readonly<{ camp
     {manage && <div className="master-large-screen-only"><header className="session-active-header">
       <div className="session-active-brand"><Boxes aria-hidden="true"/><div><p className="eyebrow">Painel do Narrador</p><h1>Mesa em andamento</h1><p>Controle e condução da sessão · recursos, comunicação e rolagens da mesa.</p></div></div>
       <div className="session-active-actions">{activeSession?.status === 'ACTIVE' && <><span className="session-live-status"><i/>Sessão em andamento</span><button className="button-ghost" type="button" disabled title="Pausa temporal será implementada em etapa própria"><Pause className="size-4"/>Pausar</button>{manage && <button className="button-primary" disabled={pending} onClick={() => void command('PATCH', `/api/sessions/${activeSession.id}`, { expectedRevision: activeSession.revision })}><X className="size-4"/>Encerrar</button>}</>}{!data?.session && manage && !data?.archived && <button className="button-primary" disabled={pending} onClick={() => void command('POST', url, {})}>Iniciar sessão</button>}</div>
-      {feedback && <output className="session-header-feedback">{feedback}</output>}{error && <p role="alert" className="session-header-feedback">{error.message}</p>}
+      {feedback && <output className="session-header-feedback">{feedback}</output>}
     </header>
     {data?.archived&&<p className="border border-border bg-card p-4 text-sm">Mesa arquivada. O histórico continua disponível; restaure a mesa para iniciar novas sessões.</p>}
     {!!data?.sessions?.length&&<label className="sheet-field"><span>Sessão para consultar anotações e boatos</span><select className="select" value={notesSessionId??''} onChange={event=>{const id=event.target.value;setClosedNpcSession(id);const location=new URL(window.location.href);location.searchParams.set('npcSessionId',id);window.history.replaceState(window.history.state,'',location.toString())}}>{data.sessions.map(session=><option key={session.id} value={session.id}>{new Date(session.startedAt).toLocaleString('pt-BR')} · {session.status==='ACTIVE'?'Em andamento':'Encerrada'}</option>)}</select></label>}
@@ -193,8 +193,9 @@ function SessionWorkspace({ campaignId, actorId, campaignName }: Readonly<{ camp
       </aside>
     </div></>}
     </div>}
-    {data && !manage && <SessionPlayerWorkspace campaignId={campaignId} actorId={actorId} campaignName={campaignName} sessionId={activeSession?.status === 'ACTIVE' ? activeSession.id : null} characters={data.characters}/>} 
+    {data && !manage && <SessionPlayerWorkspace campaignId={campaignId} actorId={actorId} campaignName={campaignName} sessionId={activeSession?.status === 'ACTIVE' ? activeSession.id : null} sessions={data.sessions ?? []} characters={data.characters}/>}
     {!snapshot && !error && <output  className="block border border-border bg-card p-5 text-sm text-muted-foreground">Carregando sessão...</output>}
+    {error && <p role="alert" className="border border-border bg-card p-5 text-sm">{error.message}</p>}
     {data && !data.session && <p className="border border-border bg-card p-5 text-sm text-muted-foreground">Aguardando o Narrador iniciar uma sessão.</p>}
   </div>
 }

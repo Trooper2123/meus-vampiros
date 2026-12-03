@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import type { CommandCharacter } from '@/lib/character-commands'
 
 export function preparePostgresTest() {
   const databaseUrl = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
@@ -20,4 +21,8 @@ export async function createTestCharacter(userId: string, campaignId: string | n
   const id = randomUUID()
   await db.execute(sql`INSERT INTO characters (id, user_id, created_by_user_id, campaign_id, name, data) VALUES (${id}::uuid, ${userId}, ${userId}, ${campaignId}::uuid, ${name}, ${JSON.stringify(data)}::jsonb)`)
   return { id, userId, campaignId, name }
+}
+
+export async function saveTestCharacter(character: CommandCharacter) {
+  await db.execute(sql`UPDATE characters SET user_id = ${character.ownerId}, campaign_id = ${character.campaignId}::uuid, name = ${character.name}, character_type = ${character.characterType}, status = ${character.status}, data = ${JSON.stringify(character.data)}::jsonb, game_state = ${JSON.stringify(character.gameState)}::jsonb, total_xp = ${character.totalXp}, spent_xp = ${character.spentXp}, revision = ${character.revision} WHERE id = ${character.id}::uuid`)
 }

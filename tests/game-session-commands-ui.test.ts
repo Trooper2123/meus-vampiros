@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
   useEffect: () => undefined,
+  useCallback: <T extends (...args: any[]) => any>(callback: T) => callback,
   useRef: (value: unknown) => ({ current: value }),
   useState: (value: unknown) => [value, mocks.changed],
 }))
@@ -17,6 +18,7 @@ vi.mock('swr', () => ({
   useSWRConfig: () => ({ mutate: mocks.mutate }),
 }))
 import { CampaignSessionWorkspace } from '@/components/game-session/session-workspace'
+import { SessionPlayerWorkspace } from '@/components/game-session/session-player-workspace'
 
 type Element = ReactElement<Record<string, any>>
 function elements(node: ReactNode): Element[] {
@@ -25,13 +27,20 @@ function elements(node: ReactNode): Element[] {
   const element = node as Element
   return [element, ...elements(element.props.children)]
 }
+function text(node: ReactNode): string {
+  if (Array.isArray(node)) return node.map(text).join('')
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  return node && typeof node === 'object' && 'props' in node ? text((node as Element).props.children) : ''
+}
 function view() {
   const wrapper = CampaignSessionWorkspace({ campaignId: 'campaign', actorId: 'actor' })
   const child = wrapper.props.children as Element
   const view = (child.type as (props: object) => ReactNode)(child.props)
   return elements(view)
 }
-function command() { return view().find(element => element.type === 'button')!.props.onClick as () => void }
+function playerWorkspace() { return view().find(element => element.type === SessionPlayerWorkspace)! }
+function command() { return view().find(element => element.type === 'button' && ['Iniciar sessão', 'Encerrar'].includes(text(element.props.children)))!.props.onClick as () => void }
+function managerTabs() { return elements(view().find(element => element.type === 'nav' && element.props.className === 'session-tabs')!).filter(element => element.type === 'button').map(element => text(element.props.children)) }
 async function settled() { await vi.waitFor(() => expect(mocks.changed).toHaveBeenLastCalledWith(false)) }
 
 beforeEach(() => {
@@ -44,28 +53,31 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it('organiza as seções em dropdown com início de noite, notas e vídeo nessa ordem', () => {
+it('organiza as ferramentas do Narrador em abas contextuais', () => {
   mocks.snapshot.session = { id: 'session', status: 'ACTIVE', revision: 1 }
-  const summaries = view().filter(element => element.type === 'summary')
-  expect(summaries.map(element => element.props.children)).toEqual(['Início da noite', 'Anotações da mesa', 'Videochamada', 'NPCs da sessão', 'Pesquisas da sessão', 'Ficha e rolagens', 'XP e pertences', 'Revelações da sessão'])
-  expect(view().some(element => element.type === 'p' && element.props.children === 'Nenhuma ficha disponível nesta sessão.')).toBe(true)
+  expect(managerTabs()).toEqual(['Hub', 'Início da noite', 'Mesa Visual', 'Handouts', 'Pesquisas', 'Anotações', 'NPCs', 'Boatos e Fofocas', 'XP e pertences'])
+  expect(view().some(element => element.type === 'a' && element.props.href?.includes('/characters/'))).toBe(false)
 })
 
-it('não oferece início de noite, pesquisas ou gestão de XP ao jogador', () => {
+it('renderiza o Hub do jogador sem as abas de gestão do Narrador', () => {
   mocks.snapshot.session = { id: 'session', status: 'ACTIVE', revision: 1 }
   mocks.snapshot.canManage = false
-  expect(view().filter(element => element.type === 'summary').map(element => element.props.children)).toEqual(['Anotações da mesa', 'Videochamada', 'NPCs da sessão', 'Ficha e rolagens', 'Revelações da sessão'])
+  expect(view().some(element => element.type === 'nav' && element.props.className === 'session-tabs')).toBe(false)
+  expect(playerWorkspace().props.characters).toEqual([])
+  expect(view().some(element => element.type === 'button' && ['Iniciar sessão', 'Encerrar'].includes(text(element.props.children)))).toBe(false)
 })
 
-it('mantém início de noite e notas indisponíveis antes de iniciar a sessão', () => {
-  expect(view().filter(element => element.type === 'summary').map(element => element.props.children)).toEqual(['Videochamada'])
+it('mantém o comando de início e oculta rolagens até a sessão ficar ativa', () => {
+  expect(view().some(element => element.type === 'button' && text(element.props.children) === 'Iniciar sessão')).toBe(true)
+  expect(view().some(element => typeof element.type === 'function' && element.type.name === 'SessionQuickRoll')).toBe(false)
 })
 
-it('jogador consulta notas e revelações de sessão encerrada sem receber comandos ativos', () => {
+it('jogador recebe o histórico autorizado e não recebe comandos de sessão ativa', () => {
   mocks.snapshot.canManage = false
   mocks.snapshot.sessions = [{ id: 'closed', status: 'CLOSED', startedAt: '2026-10-29T20:00:00Z' }]
-  expect(view().filter(element => element.type === 'summary').map(element => element.props.children)).toEqual(['Anotações da mesa', 'Videochamada', 'NPCs da sessão', 'Revelações da sessão'])
-  expect(view().some(element => element.type === 'select' && element.props.value === 'closed')).toBe(true)
+  mocks.snapshot.session = null
+  expect(playerWorkspace().props.sessions).toEqual(mocks.snapshot.sessions)
+  expect(view().some(element => element.type === 'button' && ['Iniciar sessão', 'Encerrar'].includes(text(element.props.children)))).toBe(false)
 })
 
 it('não oferece início de sessão para mesa arquivada', () => {

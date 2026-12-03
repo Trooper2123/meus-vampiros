@@ -70,7 +70,7 @@ function DotTrack({ total, value }: Readonly<{ total: number; value: number }>) 
   )
 }
 
-export function SummarySkills({ skills }: Readonly<SummarySkillsProps>) {
+export function SummarySkills({ skills, onRoll }: Readonly<SummarySkillsProps>) {
   const hasSkills = Object.values(skills).some((value) => value > 0)
 
   if (!hasSkills) {
@@ -99,7 +99,7 @@ export function SummarySkills({ skills }: Readonly<SummarySkillsProps>) {
               </div>
               {groupSkills.map((skill) => (
                 <div key={skill} className="summary-rating flex-wrap">
-                  <span className="text-sm">{skill}</span>
+                  {onRoll ? <a className="text-sm underline underline-offset-4" href="#rolagens" aria-label={`Rolar ${skill}`} onClick={() => onRoll(skill)}>{skill}</a> : <span className="text-sm">{skill}</span>}
                   <DotTrack total={5} value={skills[skill] ?? 0} />
                 </div>
               ))}

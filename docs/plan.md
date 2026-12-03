@@ -17,6 +17,17 @@ Organizar a arquitetura de informação e reduzir o acoplamento entre UI e back-
 | 6 | Revisar segurança, tipos, lint, build e documentação | Evidências registradas antes da conclusão | pending |
 | 7 | Corrigir achados da auditoria ponytail | Escritas atômicas, schema fora de requisições normais, leitura sem seed e checks gerais em PR | completed |
 
+## Incremento de confiabilidade dos testes
+
+| Ordem | Incremento | Resultado verificável | Estado |
+|---|---|---|---|
+| 1 | Agrupar falhas e registrar baseline | 139 falhas reproduzidas em 146 arquivos; causas isoladas por grupo | completed |
+| 2 | Reconciliar o schema PostgreSQL de Coteries/Projects | Migração aditiva e idempotente; testes isolados aprovados | completed |
+| 3 | Migrate legacy suites and isolate test environment variables | Tests use local isolated PostgreSQL; stubs do not leak; slow PostgreSQL cases have validated local timeouts | completed |
+| 4 | Corrigir bugs compartilhados de runtime | Entrada validada, alertas de falha acessíveis e SQL parametrizado; callers cobertos | in_progress |
+| 5 | Review UI expectations and behavior | Current requirements preserved; players can select session history; stale expectations identified by SPEC; accessible labels use Brazilian Portuguese | completed |
+| 6 | Run final checks | Full test suite and TypeScript check passed; lint, build, dependency, and security checks remain to record | in_progress |
+
 ## Ordem de seleção
 
 1. Arquivo pessoal e ficha própria.

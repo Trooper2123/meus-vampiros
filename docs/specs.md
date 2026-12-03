@@ -7,10 +7,12 @@ Este arquivo é o índice durável dos requisitos e decisões do projeto. Detalh
 - Arquitetura de informação e separação front-end/back-end: SPEC detalhada de trabalho em `.codex/specs/arquitetura-informacao/` (cópia local); o escopo e as decisões duráveis ficam resumidos neste arquivo, no plano e nas tasks.
 - Índice local de SPECs: `.codex/specs/README.md` (cópia local).
 - Mapa de rotas/APIs existente: [documento legado](../codex/ARQUITETURA-INFORMACAO-DEVELOP.md), preservado para compatibilidade durante reconciliação.
+- Confiabilidade da suíte de testes: iniciativa local em `.codex/specs/confiabilidade-testes/`; não adicionar fallback em memória ao runtime PostgreSQL para acomodar testes antigos.
 
 ## Decisões vigentes
 
 - UI: páginas em `app/**/page.tsx` e componentes em `components/**`.
+- Visible and accessible UI labels use Brazilian Portuguese. Keep canonical rule identifiers in request data.
 - HTTP: adaptadores Next.js em `app/api/**/route.ts`; manter nesse local.
 - Servidor: domínio, autorização e acesso a dados em módulos server-side de `lib/**`.
 - Organizar por fatias pequenas e contextos: público, arquivo pessoal, jogador, Narrador, sessão, catálogos, conhecimento e mídia.
@@ -32,6 +34,12 @@ Este arquivo é o índice durável dos requisitos e decisões do projeto. Detalh
 
 As verificações são server-side. Jogador e Narrador são contextos de acesso por vínculo, não roles globais. Confirmar cada endpoint durante o inventário antes de mover lógica.
 
+Se a revalidação do snapshot de sessão falhar, descartar a projeção anterior e mostrar um alerta acessível para Narrador e jogador. Nunca manter fichas, sala ou ferramentas da sessão na tela após a falha.
+
+O Hub do jogador permite escolher uma sessão da mesa para consultar suas notas autorizadas e revelações. O servidor continua responsável por filtrar sessões e conteúdo; a interface não concede acesso pelo ID selecionado.
+
 ## Arquivo histórico
+
+O resumo do personagem leva atributos e habilidades ao painel de rolagem existente com o traço selecionado. O servidor calcula os dados e aplica as permissões.
 
 `codex/specs/` contém documentos importados, rascunhos e registros de ciclos anteriores. Não iniciar SPEC nova nessa árvore. Reconciliar conteúdos em tarefas próprias e preservar o histórico.

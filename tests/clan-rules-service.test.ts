@@ -5,10 +5,14 @@ import type { ClanCondition } from '@/lib/vtm-v5/clan-mechanics'
 
 const mocks = vi.hoisted(() => {
   vi.stubEnv('DATABASE_URL', undefined)
-  return { session: vi.fn(), run: vi.fn(), get: vi.fn(), ensure: vi.fn(), policy: vi.fn(), manages: vi.fn(), characters: vi.fn(), access: vi.fn() }
+  return { session: vi.fn(), run: vi.fn(), get: vi.fn(), ensure: vi.fn(), policy: vi.fn(), manages: vi.fn(), characters: vi.fn(), access: vi.fn(), execute: vi.fn(async () => ({ rows: [] })) }
 })
 vi.mock('@/lib/auth0', () => ({ getSessionOrDev: mocks.session }))
-vi.mock('@/lib/db', async original => ({ ...await original<typeof import('@/lib/db')>(), ensureAllTables: mocks.ensure }))
+vi.mock('@/lib/db', async original => {
+  const actual = await original<typeof import('@/lib/db')>()
+  const database = Object.assign(Object.create(actual.db), { execute: mocks.execute })
+  return { ...actual, db: database, ensureAllTables: mocks.ensure }
+})
 vi.mock('@/lib/character-commands', async original => ({ ...await original<typeof import('@/lib/character-commands')>(), runCharacterCommand: mocks.run, getCommandCharacter: mocks.get }))
 vi.mock('@/lib/campaign-clans', () => ({ campaignClanCodes: async () => ['MINISTRY', 'LASOMBRA', 'HECATA', 'BANU_HAQIM', 'RAVNOS', 'SALUBRI', 'TZIMISCE'] }))
 vi.mock('@/lib/blood-policy', () => ({ getBloodPolicy: mocks.policy }))

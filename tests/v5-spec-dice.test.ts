@@ -1,20 +1,33 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-vi.hoisted(() => { vi.stubEnv('DATABASE_URL', undefined); vi.stubEnv('NODE_ENV', 'test') })
+import { sql } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { getCommandCharacter, type CommandCharacter } from '@/lib/character-commands'
+import { createTestCampaign, createTestCharacter, preparePostgresTest, saveTestCharacter } from './postgres-test-helpers'
 import { evaluateV5Roll, evaluateCheck, countV5Dice, resolveV5Count, resolveTakingHalf, resolveAutomaticWin, resolveBasicContest } from '@/lib/vtm-v5/dice-evaluator'
 import { executeCharacterRoll, type RollInput } from '@/lib/character-rolls'
 import { adjudicateCharacterRoll, getCharacterRollHistory, rerollCharacterDice } from '@/lib/character-roll-history'
 
-const id = '11111111-1111-4111-8111-111111111111'
-const campaignId = '22222222-2222-4222-8222-222222222222'
-const input: RollInput = { attribute: 'forca', skillId: 'briga', difficulty: 2, visibility: 'PUBLIC', reason: 'Teste', expectedRevision: 0, idempotencyKey: 'test-roll' }
+let id: string
+let campaignId: string
+let input: RollInput
 const provider = { rollD10: vi.fn<(count: number) => number[]>() }
+const stored = async () => {
+  const character = await getCommandCharacter(id)
+  if (!character) throw new Error('Fixture character not found.')
+  return character
+}
+const editStored = async (edit: (character: CommandCharacter) => void) => {
+  const character = await stored()
+  edit(character)
+  await saveTestCharacter(character)
+}
 
-beforeEach(() => {
-  const now = new Date()
-  global.__devDb = {
-    characters: [{ id, userId: 'player', createdByUserId: 'player', name: 'Helena', concept: null, clan: null, generation: null, status: 'APPROVED', characterType: 'PLAYER_VAMPIRE', campaignId, data: { forca: 3, vigor: 2, determinacao: 2, compostura: 2, 'habilidade-briga': 2 }, totalXp: 10, spentXp: 0, revision: 0, gameState: { hunger: 2, condition: 'ACTIVE' }, createdAt: now, updatedAt: now }],
-    campaigns: [{ id: campaignId, masterUserId: 'narrator', name: 'Mesa', theme: null, principios: null, averageXp: null, status: 'Ativa', lastSessionAt: null, createdAt: now, updatedAt: now }], possessions: [], characterLedgerEvents: [],
-  }
+beforeEach(async () => {
+  preparePostgresTest()
+  campaignId = (await createTestCampaign('narrator', 'Mesa')).id
+  id = (await createTestCharacter('player', campaignId, 'Helena', { forca: 3, vigor: 2, determinacao: 2, compostura: 2, 'habilidade-briga': 2 })).id
+  await db.execute(sql`UPDATE characters SET status = 'APPROVED', total_xp = 10, game_state = '{"hunger":2,"condition":"ACTIVE"}'::jsonb WHERE id = ${id}::uuid`)
+  input = { attribute: 'forca', skillId: 'briga', difficulty: 2, visibility: 'PUBLIC', reason: 'Teste', expectedRevision: 0, idempotencyKey: 'test-roll' }
   provider.rollD10.mockReset().mockImplementation(count => Array(count).fill(6))
 })
 
@@ -41,8 +54,7 @@ it('Taking Half, vitória automática, disputa básica e check permanecem distin
 })
 
 it('Fome substitui dados sem aumentar parada, mesmo quando maior que ela', async () => {
-  global.__devDb!.characters[0].data.forca = 1
-  global.__devDb!.characters[0].gameState!.hunger = 5
+  await editStored(character => { character.data.forca = 1; character.gameState.hunger = 5 })
   expect(await executeCharacterRoll('player', id, input, provider)).toMatchObject({ pool: 3, result: { normalDice: [], hungerDice: [6, 6, 6] } })
 })
 
@@ -60,7 +72,7 @@ it('substitui um 10 comum, perde crítico com Fome, cobra uma vez e preserva ori
   const revised = await rerollCharacterDice('player', id, String(roll.id), command, provider)
   expect(revised).toMatchObject({ revision: 2, result: { outcome: 'SUCCESS', successes: 2, normalDice: [2, 6, 2] }, revisions: [{ number: 0, result: { normalDice: [10, 6, 2] } }, { number: 1, replacements: [{ dieId: 'N:0', before: 10, after: 2 }] }] })
   expect(await rerollCharacterDice('player', id, String(roll.id), command, provider)).toEqual(revised)
-  expect(global.__devDb!.characters[0].gameState!.willpowerDamage).toEqual({ superficial: 1, aggravated: 0 })
+  expect((await stored()).gameState.willpowerDamage).toEqual({ superficial: 1, aggravated: 0 })
   expect(provider.rollD10).toHaveBeenCalledTimes(2)
   await expect(rerollCharacterDice('player', id, String(roll.id), { ...command, expectedRevision: 2, idempotencyKey: 'second' }, provider)).rejects.toMatchObject({ status: 422 })
 })
@@ -68,22 +80,22 @@ it('substitui um 10 comum, perde crítico com Fome, cobra uma vez e preserva ori
 it.each([[], ['H:0'], ['N:0', 'N:0'], ['N:0', 'N:00'], ['N:0', 'N:1', 'N:2', 'N:3'], ['N:99']].map(dieIds => ({ dieIds })))('rejeita seleção inválida $dieIds sem gasto', async ({ dieIds }) => {
   const roll = await executeCharacterRoll('player', id, input, provider)
   await expect(rerollCharacterDice('player', id, String(roll.id), { dieIds, expectedRevision: 1, idempotencyKey: 'invalid' }, provider)).rejects.toMatchObject({ status: 400 })
-  expect(global.__devDb!.characters[0].revision).toBe(1)
+  expect((await stored()).revision).toBe(1)
 })
 
 it('rerrolagens concorrentes não cobram duas vezes e não gastam Vontade indisponível', async () => {
   const roll = await executeCharacterRoll('player', id, input, provider)
   const results = await Promise.allSettled(['a', 'b'].map(idempotencyKey => rerollCharacterDice('player', id, String(roll.id), { dieIds: ['N:0'], expectedRevision: 1, idempotencyKey }, provider)))
   expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
-  expect(global.__devDb!.characters[0].gameState!.willpowerCurrent).toBe(3)
+  expect((await stored()).gameState.willpowerCurrent).toBe(3)
 })
 
 it('resposta inválida do provider não grava revisão nem cobra Vontade', async () => {
   const roll = await executeCharacterRoll('player', id, input, provider)
-  const before = structuredClone(global.__devDb)
+  const before = await stored()
   provider.rollD10.mockReturnValue([11])
   await expect(rerollCharacterDice('player', id, String(roll.id), { dieIds: ['N:0'], expectedRevision: 1, idempotencyKey: 'invalid-provider' }, provider)).rejects.toThrow()
-  expect(global.__devDb).toEqual(before)
+  expect(await stored()).toEqual(before)
 })
 
 it('separa segredo, dificuldade reservada e anotações privadas do DTO do jogador', async () => {
@@ -108,12 +120,12 @@ it('oferta de custo exige falha parcial, Narrador e aceitação explícita do do
   const offerId = (offered.adjudications as { id: string }[])[0].id
   const accepted = await adjudicateCharacterRoll('player', id, String(roll.id), { kind: 'ACCEPT_COST', offerId, note: 'Aceito', expectedRevision: 2, idempotencyKey: 'accept' })
   expect(accepted).toMatchObject({ result: { success: false, successes: 1 }, adjudications: [{ kind: 'OFFER_COST' }, { kind: 'ACCEPT_COST' }] })
-  expect(global.__devDb!.characters[0].gameState!.stains).toBeUndefined()
+  expect((await stored()).gameState.stains).toBeUndefined()
 })
 
 it('bloqueia gasto sem capacidade disponível de Vontade', async () => {
   const roll = await executeCharacterRoll('player', id, input, provider)
-  global.__devDb!.characters[0].gameState!.willpowerDamage = { superficial: 4, aggravated: 0 }
+  await editStored(character => { character.gameState.willpowerDamage = { superficial: 4, aggravated: 0 } })
   await expect(rerollCharacterDice('player', id, String(roll.id), { dieIds: ['N:0'], expectedRevision: 1, idempotencyKey: 'empty' }, provider)).rejects.toMatchObject({ status: 422 })
   expect(provider.rollD10).toHaveBeenCalledTimes(1)
 })
@@ -123,17 +135,16 @@ it('adjudica crítico com Fome sem alterar dados, sucessos ou recursos', async (
   const roll = await executeCharacterRoll('player', id, input, provider)
   const result = await adjudicateCharacterRoll('narrator', id, String(roll.id), { kind: 'NARRATIVE_FAILURE', note: 'A solução rompe a discrição necessária.', shared: true, expectedRevision: 1, idempotencyKey: 'narrative-failure' })
   expect(result).toMatchObject({ result: { successes: 5, outcome: 'MESSY_CRITICAL' }, canReroll: false, adjudications: [{ kind: 'NARRATIVE_FAILURE' }] })
-  expect(global.__devDb!.characters[0].gameState!.stains).toBeUndefined()
-  expect(global.__devDb!.characters[0].gameState!.humanity).toBeUndefined()
+  expect((await stored()).gameState.stains).toBeUndefined()
+  expect((await stored()).gameState.humanity).toBeUndefined()
 })
 
 it('Narrador de nova mesa não recebe segredos ou dificuldade reservada da mesa anterior', async () => {
   const roll = await executeCharacterRoll('narrator', id, { ...input, hiddenDifficulty: true }, provider)
   await adjudicateCharacterRoll('narrator', id, String(roll.id), { kind: 'COMPLICATION', note: 'PRIVATE-OLD-CAMPAIGN', expectedRevision: 1, idempotencyKey: 'old-decision' })
   await executeCharacterRoll('narrator', id, { ...input, visibility: 'SECRET', expectedRevision: 2, idempotencyKey: 'old-secret' }, provider)
-  const nextCampaign = '44444444-4444-4444-8444-444444444444'
-  global.__devDb!.campaigns.push({ ...global.__devDb!.campaigns[0], id: nextCampaign, masterUserId: 'new-narrator' })
-  global.__devDb!.characters[0].campaignId = nextCampaign
+  const nextCampaign = (await createTestCampaign('new-narrator', 'Nova mesa')).id
+  await editStored(character => { character.campaignId = nextCampaign })
   const history = await getCharacterRollHistory('new-narrator', id)
   expect(history.rolls).toHaveLength(1)
   expect(history.rolls[0].result).not.toHaveProperty('difficulty')
@@ -149,13 +160,13 @@ it.each(['TAKING_HALF', 'AUTOMATIC'] as const)('%s exige Narrador e não sorteia
 })
 
 it('retry reavalia DTO e não entrega anotação privada após perda do papel de Narrador', async () => {
-  global.__devDb!.characters[0].userId = 'narrator'
+  await editStored(character => { character.ownerId = 'narrator' })
   const roll = await executeCharacterRoll('narrator', id, input, provider)
   await adjudicateCharacterRoll('narrator', id, String(roll.id), { kind: 'COMPLICATION', note: 'PRIVATE-FORMER-ROLE', expectedRevision: 1, idempotencyKey: 'private-note' })
   const command = { dieIds: ['N:0'], expectedRevision: 2, idempotencyKey: 'role-reroll' }
   const first = await rerollCharacterDice('narrator', id, String(roll.id), command, provider)
   expect(JSON.stringify(first)).toContain('PRIVATE-FORMER-ROLE')
-  global.__devDb!.campaigns[0].masterUserId = 'new-narrator'
+  await db.execute(sql`UPDATE campaigns SET master_user_id = 'new-narrator' WHERE id = ${campaignId}::uuid`)
   const retried = await rerollCharacterDice('narrator', id, String(roll.id), command, provider)
   expect(JSON.stringify(retried)).not.toContain('PRIVATE-FORMER-ROLE')
   expect(retried.result).toEqual(first.result)

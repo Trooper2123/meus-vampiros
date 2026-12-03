@@ -127,7 +127,7 @@ it('mantém migração reaplicável, histórico e integridade XOR sem perder ent
   const { id } = await direct({ senderCharacterId: characterId }, { recipientCharacterId: otherCharacterId })
   await send('player', id, { senderCharacterId: characterId }, 'Preservar')
   const migration = await readFile(new URL('../migrations/20261111_sms_npc_participants.sql', import.meta.url), 'utf8')
-  expect(SMS_NPC_SCHEMA.trim()).toBe(migration.trim())
+  expect(SMS_NPC_SCHEMA.replace(/\r\n/g, '\n').trim()).toBe(migration.replace(/\r\n/g, '\n').trim())
   await pool!.query(migration)
   await pool!.query(migration)
   expect((await smsMessages(campaignId, 'other-player', id)).messages).toHaveLength(1)

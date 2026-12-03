@@ -85,7 +85,7 @@ it.each(['HUMAN_NPC', 'VAMPIRE_NPC'])('valida %s somente para seu Narrador com d
   }
   session.mockResolvedValue(null)
   expect((await validateNpc(request({}), ctx)).status).toBe(401)
-})
+}, 60_000)
 
 it.each(['HUMAN_NPC', 'VAMPIRE_NPC'])('impede converter jogador em %s pelo editor comum', async characterType => {
   const player = await createCharacter('narrator', { name: 'Jogável', campaignId, data: { characterType: 'PLAYER_VAMPIRE' } })

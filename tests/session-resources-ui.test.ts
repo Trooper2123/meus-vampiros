@@ -26,7 +26,7 @@ function elements(node: ReactNode): Element[] {
   if (Array.isArray(node)) return node.flatMap(elements)
   if (!node || typeof node !== 'object' || !('props' in node)) return []
   const element = node as Element
-  return [element, ...elements(typeof element.type === 'function' && element.type.name === 'ResourceButtons' ? (element.type as (props: any) => ReactNode)(element.props) : element.props.children)]
+  return [element, ...elements(typeof element.type === 'function' && ['DamageResource', 'ResourceButtons'].includes(element.type.name) ? (element.type as (props: any) => ReactNode)(element.props) : element.props.children)]
 }
 function text(node: ReactNode): string {
   if (Array.isArray(node)) return node.map(text).join('')
@@ -80,7 +80,8 @@ it('botões mostram só símbolos, incluindo redutor de Humanidade', () => {
   expect(text(button('Reduzir Fome'))).toBe('−')
   expect(text(button('Aumentar Fome'))).toBe('+')
   expect(html()).not.toContain('Salvar recursos')
-  expect(html()).not.toContain('<input')
+  const resourceStrip = render().find(element => element.props.className?.includes('archive-resource-strip'))!
+  expect(elements(resourceStrip).some(element => element.type === 'input')).toBe(false)
 })
 
 it('cancelar tem foco padrão e mantém Fome 1 sem envio', () => {

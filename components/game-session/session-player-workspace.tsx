@@ -5,7 +5,7 @@ import { SessionVisualBoard } from '@/components/game-session/session-visual-boa
 import { CampaignHandouts } from '@/components/campaign-handouts'
 
 import { CharacterSms } from '@/components/character-sms/character-sms'
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import { BookOpen, CalendarDays, House, ImageIcon, Eye, Dice5, Droplet, FileText, HeartPulse, MessageCircle, NotebookPen, ScrollText, Shield, Users, LogOut, X, MessageSquareText } from 'lucide-react'
@@ -21,6 +21,7 @@ import { CampaignTools } from '@/components/campaign-calendar/campaign-tools'
 import { SessionReveals } from '@/components/npcs/npc-session-panel'
 
 type Character = {id:string;name:string}
+type SessionHistoryItem = {id:string;status:'ACTIVE'|'CLOSED';startedAt:string}
 type CharacterData = ComponentProps<typeof CharacterSummary>['data']
 type PlayerTab = 'hub'|'visual'|'sheet'|'diary'|'session'|'files'|'reveals'|'messages'
 type QuickTool = 'roll'|'health'|'hunger'|'willpower'|null
@@ -61,10 +62,13 @@ function PlayerQuickActions({characterId,sessionId}:Readonly<{characterId:string
   </section>
 }
 
-export function SessionPlayerWorkspace({campaignId,actorId,sessionId,characters,campaignName}:Readonly<{campaignId:string;actorId:string;sessionId:string|null;characters:Character[];campaignName?:string|null}>) {
+export function SessionPlayerWorkspace({campaignId,actorId,sessionId,sessions=[],characters,campaignName}:Readonly<{campaignId:string;actorId:string;sessionId:string|null;sessions?:SessionHistoryItem[];characters:Character[];campaignName?:string|null}>) {
   const [tab,setTab]=useState<PlayerTab>('hub')
   const [mobilePanel,setMobilePanel]=useState<'center'|'chat'|'cameras'>('center')
   const [selected,setSelected]=useState(characters[0]?.id??'')
+  const [selectedSessionId,setSelectedSessionId]=useState(sessionId??sessions[0]?.id??'')
+  useEffect(()=>{if(sessionId){setSelectedSessionId(sessionId)}},[sessionId])
+  const viewedSessionId=sessions.some(session=>session.id===selectedSessionId)?selectedSessionId:sessionId??sessions[0]?.id??''
   const {data:smsInbox}=useSWR<{enabled:boolean;threads:Array<{unreadCount:number}>}>(`/api/campaigns/${campaignId}/character-sms?view=player`,read,{refreshInterval:10000})
   const smsUnread=smsInbox?.enabled?smsInbox.threads.reduce((sum,thread)=>sum+Number(thread.unreadCount??0),0):0
   const current=characters.find(character=>character.id===selected)??characters[0]
@@ -80,6 +84,7 @@ export function SessionPlayerWorkspace({campaignId,actorId,sessionId,characters,
   ]
   return <div className="session-player-approved" aria-label="Modo Sessão do Jogador">
     <div className="session-player-title"><div><p className="eyebrow">Arquivos da Noite · Visão do Jogador</p><h1>{campaignName ? `Sessão: ${campaignName}` : "Minha Sessão"}</h1><p>Seu espaço na crônica: personagem, recursos, mensagens e materiais compartilhados.</p></div><div className="session-player-title-actions"><span className="session-player-status">{sessionId?<><i/>Sessão em andamento</> :'Aguardando início da sessão'}</span><Link className="session-player-exit" href="/characters"><LogOut className="size-4"/>Sair da Sessão</Link></div></div>
+    {sessions.length > 0 && <label className="sheet-field session-player-session-select"><span>Sessão para consultar notas e revelações</span><select className="select" value={viewedSessionId} onChange={event => setSelectedSessionId(event.target.value)}>{sessions.map(session => <option key={session.id} value={session.id}>{new Date(session.startedAt).toLocaleString("pt-BR")} · {session.status === "ACTIVE" ? "Em andamento" : "Encerrada"}</option>)}</select></label>}
     <nav className="session-mobile-panels" aria-label="Selecionar painel da sessão">{[{id:'center',label:'Hub'},{id:'chat',label:'Chat'},{id:'cameras',label:'Câmeras'}].map(item=><button type="button" key={item.id} aria-pressed={mobilePanel===item.id} className={mobilePanel===item.id?'is-active':''} onClick={()=>setMobilePanel(item.id as 'center'|'chat'|'cameras')}>{item.label}</button>)}</nav>
     <div className="session-player-columns session-player-master-layout" data-mobile-panel={mobilePanel}>
       <aside className="session-player-chat session-chat" aria-label="Chat da sessão">
@@ -189,12 +194,12 @@ export function SessionPlayerWorkspace({campaignId,actorId,sessionId,characters,
   )}
 
           {tab==='visual' && <section className="session-player-visual-hub"><div className="session-player-section-heading"><ImageIcon className="size-6"/><div><p className="eyebrow">Compartilhado pelo narrador</p><h2>Mesa Virtual</h2><p>O mapa ou imagem em exibição é sincronizado automaticamente.</p></div></div><SessionVisualBoard campaignId={campaignId}/></section>}
-          {tab==='reveals' && <section className="session-player-reveals"><div className="session-player-section-heading"><Eye className="size-6"/><div><p className="eyebrow">Informações reveladas</p><h2>Fofocas e Descobertas</h2><p>Somente informações que o narrador revelou à sua mesa.</p></div></div>{sessionId?<SessionReveals sessionId={sessionId}/>:<p className="text-sm text-muted-foreground">As descobertas aparecerão quando a sessão começar.</p>}</section>}
+          {tab==='reveals' && <section className="session-player-reveals"><div className="session-player-section-heading"><Eye className="size-6"/><div><p className="eyebrow">Informações reveladas</p><h2>Fofocas e Descobertas</h2><p>Somente informações que o narrador revelou à sua mesa.</p></div></div>{viewedSessionId?<SessionReveals sessionId={viewedSessionId}/>:<p className="text-sm text-muted-foreground">As descobertas aparecerão quando a sessão começar.</p>}</section>}
           {tab==='sheet' && (current ? <>
             
             <PlayerSheet key={current.id} characterId={current.id}/>
           </> : <div className="session-player-empty"><BookOpen className="size-8"/><h2>Nenhuma ficha autorizada nesta mesa</h2><p>Uma ficha aprovada e vinculada é necessária para participar com rolagens e recursos.</p></div>)}
-          {tab==='diary' && <div className="session-player-diary"><div className="session-player-section-heading"><NotebookPen className="size-6"/><div><p className="eyebrow">Diário da Crônica</p><h2>Minhas Anotações</h2><p>Registre acontecimentos, agrupe capítulos por marcador e pesquise seus próprios registros.</p></div></div><NotesPanel actorId={actorId} initialCampaignId={campaignId}/></div>}
+          {tab==='diary' && <div className="session-player-diary"><div className="session-player-section-heading"><NotebookPen className="size-6"/><div><p className="eyebrow">Diário da Crônica</p><h2>Minhas Anotações</h2><p>Registre acontecimentos, agrupe capítulos por marcador e pesquise seus próprios registros.</p></div></div><NotesPanel key={`${campaignId}:${viewedSessionId}`} actorId={actorId} initialCampaignId={campaignId} link={viewedSessionId ? { targetType: 'SESSION', targetId: viewedSessionId } : undefined}/></div>}
           {tab==='session' && <div className="session-player-events"><div className="session-player-section-heading"><CalendarDays className="size-6"/><div><p className="eyebrow">Minha participação</p><h2>Calendário e disponibilidade</h2><p>Consulte eventos e informe os dias em que pode participar.</p></div></div><CampaignTools campaignId={campaignId} master={false}/></div>}
           {tab==='messages' && <CharacterSms campaignId={campaignId} mode="player"/>}
           {tab==='files' && <div className="session-player-files"><div className="session-player-section-heading"><FileText className="size-6"/><div><p className="eyebrow">Biblioteca da crônica</p><h2>Handouts e mesa visual</h2><p>Consulte os materiais compartilhados pelo narrador.</p></div></div><CampaignHandouts campaignId={campaignId}/></div>}

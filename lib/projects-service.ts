@@ -187,7 +187,8 @@ export async function commandProject(actorId:string,campaignId:string,input:Proj
        }
      }
      const kind=input.ownerCharacterId?'PERSONAL':'COTERIE'
-     const p=await tx.execute<{id:string}>(sql`INSERT INTO character_projects (campaign_id,owner_character_id,coterie_id,name,description,goal_description,project_type,created_by_user_id) VALUES (${campaignId}::uuid,${input.ownerCharacterId??null}::uuid,${input.coterieId??null}::uuid,${requireText(input.name,'Nome',140)},${optionalText(input.description,'Descrição',2000)},${requireText(input.goalDescription,'Objetivo',1000)},${kind},${actorId}) RETURNING id`)
+     const ownerType=kind==='PERSONAL'?'PLAYER':'COTERIE'
+     const p=await tx.execute<{id:string}>(sql`INSERT INTO character_projects (campaign_id,owner_character_id,coterie_id,name,description,goal_description,project_type,owner_type,created_by_user_id,created_by_actor_id) VALUES (${campaignId}::uuid,${input.ownerCharacterId??null}::uuid,${input.coterieId??null}::uuid,${requireText(input.name,'Nome',140)},${optionalText(input.description,'Descrição',2000)},${requireText(input.goalDescription,'Objetivo',1000)},${kind},${ownerType},${actorId},${actorId}) RETURNING id`)
      if(input.ownerCharacterId)await tx.execute(sql`INSERT INTO project_participants (project_id,character_id) VALUES (${p.rows[0].id}::uuid,${input.ownerCharacterId}::uuid)`)
      await event(tx,p.rows[0].id,'CREATED',actorId,null,null,'Projeto criado.')
      return {ok:true,projectId:p.rows[0].id,status:'DRAFT'}

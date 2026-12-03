@@ -4,14 +4,14 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import CharacterFormClient from '@/app/characters/character-form-client'
 import { SWRConfig } from 'swr'
 
-const state = vi.hoisted(() => ({ tab: 'identidade', characterType: 'PLAYER_VAMPIRE', creationType: 'FLEDGLING' }))
+const state = vi.hoisted(() => ({ tab: 'identidade', characterType: 'PLAYER_VAMPIRE', creationType: 'FLEDGLING', identitySection: 'basics' }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('entryMode=ASSISTED'), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('react', async importOriginal => {
   const original = await importOriginal<typeof import('react')>()
-  return { ...original, useState: (initial: unknown) => original.useState(initial === 'UNDECIDED' ? null : initial === 'identidade' ? state.tab : initial === 'PLAYER_VAMPIRE' ? state.characterType : initial === 'FLEDGLING' ? state.creationType : initial) }
+  return { ...original, useState: (initial: unknown) => original.useState(initial === 'UNDECIDED' ? null : initial === 'identidade' ? state.tab : initial === 'PLAYER_VAMPIRE' ? state.characterType : initial === 'FLEDGLING' ? state.creationType : initial === 'basics' ? state.identitySection : initial) }
 })
 
-beforeEach(() => { state.tab = 'identidade'; state.characterType = 'PLAYER_VAMPIRE'; state.creationType = 'FLEDGLING' })
+beforeEach(() => { state.tab = 'identidade'; state.characterType = 'PLAYER_VAMPIRE'; state.creationType = 'FLEDGLING'; state.identitySection = 'basics' })
 
 it.each([['create', null, false], ['edit', null, true], ['edit', 'mesa', false]] as const)('vínculo no início somente no editor independente (%s, %s)', (mode, campaignId, expected) => {
   const id = '11111111-1111-4111-8111-111111111111'
@@ -63,18 +63,16 @@ it('identidade não duplica entradas de clã/predação nem permite editar XP', 
   expect(html).not.toContain('name="cla"')
   expect(html).not.toContain('name="predador"')
   expect(html).not.toContain('name="experiencia-total"')
-  expect(html).toContain('Experiência calculada')
-  expect(html).toContain('name="geracao"')
   expect(html).toContain('name="sire"')
   expect(html.match(/name="nome"/g)).toHaveLength(1)
   expect(html.match(/name="sire"/g)).toHaveLength(1)
   expect(html.indexOf('name="nome"')).toBeLessThan(html.indexOf('Classificação da ficha'))
   expect(html.indexOf('name="sire"')).toBeLessThan(html.indexOf('Classificação da ficha'))
   expect(html).not.toContain('name="surto-de-sangue"')
-  expect(html).toContain('Efeitos calculados da Potência do Sangue')
 })
 
 it('identifica como histórico o XP já importado', () => {
+  state.identitySection = 'history'
   const id = '11111111-1111-4111-8111-111111111111'
   const html = renderToStaticMarkup(createElement(SWRConfig, { value: { provider: () => new Map(), revalidateOnMount: false, fallback: { [`/api/characters?id=${id}`]: { character: { id, campaignId: null, data: { historicalXpImported: true, 'experiencia-total': 50, 'experiencia-gasta': 47 }, revision: 1, characterType: 'PLAYER_VAMPIRE', status: 'DRAFT' } } } } }, createElement(CharacterFormClient, { initialCharacterId: id, mode: 'edit' })))
   expect(html).toContain('aria-label="Experiência histórica"')

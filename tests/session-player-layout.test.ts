@@ -1,6 +1,5 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { writeFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 vi.mock('next/link', () => ({ default: ({ children, ...props }: Record<string, unknown>) => createElement('a', props, children as string) }))
 vi.mock('swr', () => ({ default: () => ({ data: undefined, error: undefined }) }))
@@ -17,7 +16,6 @@ it('prioriza navegação e recursos antes do áudio compacto', () => {
  expect(html).toContain('session-soundtrack-compact')
  expect(html).toContain('Resumo da Ficha')
  expect(html).toContain('Helena Duarte')
- writeFileSync('/tmp/session-player-preview.html', '<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width, initial-scale=1"><body>'+html+'</body></html>')
 })
 it('não promete rolagens sem ficha autorizada e apresenta recuperação', () => {
  const html = render([])

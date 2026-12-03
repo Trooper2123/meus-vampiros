@@ -62,7 +62,7 @@ function DotTrack({ total, value }: Readonly<{ total: number; value: number }>) 
   )
 }
 
-export function SummaryAttributes({ attributes }: Readonly<SummaryAttributesProps>) {
+export function SummaryAttributes({ attributes, onRoll }: Readonly<SummaryAttributesProps>) {
   const hasAttributes = Object.values(attributes).some(
     (value) => (value as number) > 0
   )
@@ -93,7 +93,7 @@ export function SummaryAttributes({ attributes }: Readonly<SummaryAttributesProp
               </div>
               {groupAttributes.map((attr) => (
                 <div key={attr.key} className="summary-rating flex-wrap">
-                  <span className="text-sm">{attr.label}</span>
+                  {onRoll ? <a className="text-sm underline underline-offset-4" href="#rolagens" aria-label={`Rolar ${attr.label}`} onClick={() => onRoll(attr.key)}>{attr.label}</a> : <span className="text-sm">{attr.label}</span>}
                   <DotTrack
                     total={5}
                     value={(attributes[attr.key] as number) || 0}

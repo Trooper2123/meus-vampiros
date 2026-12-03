@@ -119,8 +119,13 @@ CREATE TABLE IF NOT EXISTS coterie_goals (
   title TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','COMPLETED','ABANDONED')),
+  created_by_actor_id TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE coterie_goals ADD COLUMN IF NOT EXISTS created_by_actor_id TEXT NOT NULL DEFAULT '';
+UPDATE coterie_goals SET created_by_actor_id = '' WHERE created_by_actor_id IS NULL;
+ALTER TABLE coterie_goals ALTER COLUMN created_by_actor_id SET NOT NULL;
+ALTER TABLE coterie_goals ALTER COLUMN created_by_actor_id DROP DEFAULT;
 CREATE TABLE IF NOT EXISTS character_projects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
@@ -131,6 +136,7 @@ CREATE TABLE IF NOT EXISTS character_projects (
   description TEXT NOT NULL DEFAULT '',
   goal_description TEXT NOT NULL,
   project_type TEXT NOT NULL CHECK(project_type IN ('PERSONAL','COTERIE')),
+  owner_type TEXT,
   status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','AWAITING_APPROVAL','ACTIVE','SUCCESS','FAILED','ABANDONED')),
   target_trait TEXT,
   target_current_dots INT CHECK(target_current_dots BETWEEN 0 AND 5),
@@ -149,6 +155,7 @@ CREATE TABLE IF NOT EXISTS character_projects (
   private_narrator_notes TEXT NOT NULL DEFAULT '',
   revision INT NOT NULL DEFAULT 0,
   created_by_user_id TEXT NOT NULL,
+  created_by_actor_id TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   launched_at TIMESTAMPTZ,
   completed_at TIMESTAMPTZ,
@@ -157,6 +164,10 @@ CREATE TABLE IF NOT EXISTS character_projects (
      OR (project_type='COTERIE' AND coterie_id IS NOT NULL AND owner_character_id IS NULL)),
   CHECK(target_current_dots IS NULL OR target_final_dots IS NULL OR target_final_dots>target_current_dots)
 );
+ALTER TABLE character_projects ADD COLUMN IF NOT EXISTS created_by_user_id TEXT NOT NULL DEFAULT '';
+UPDATE character_projects SET created_by_user_id = '' WHERE created_by_user_id IS NULL;
+ALTER TABLE character_projects ALTER COLUMN created_by_user_id SET NOT NULL;
+ALTER TABLE character_projects ALTER COLUMN created_by_user_id DROP DEFAULT;
 CREATE INDEX IF NOT EXISTS character_projects_campaign_idx ON character_projects(campaign_id,status,updated_at DESC);
 CREATE TABLE IF NOT EXISTS project_participants (
   project_id UUID NOT NULL REFERENCES character_projects(id) ON DELETE CASCADE,
@@ -204,4 +215,24 @@ CREATE TABLE IF NOT EXISTS project_commands (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY(campaign_id,actor_user_id,command_key)
 );
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'coterie_members'::regclass
+      AND conname = 'coterie_members_coterie_id_fkey'
+      AND confrelid <> 'coteries'::regclass
+  ) THEN
+    ALTER TABLE coterie_members DROP CONSTRAINT coterie_members_coterie_id_fkey;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'coterie_members'::regclass
+      AND conname = 'coterie_members_coterie_id_fkey'
+  ) THEN
+    ALTER TABLE coterie_members
+      ADD CONSTRAINT coterie_members_coterie_id_fkey
+      FOREIGN KEY (coterie_id) REFERENCES coteries(id) ON DELETE CASCADE NOT VALID;
+  END IF;
+END $$;
 `;

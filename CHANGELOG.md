@@ -1,3 +1,21 @@
+## [2026-12-03 19:24 BRT] - fix - Fix remaining test failures
+
+- Main files: `app/characters/character-form-client.tsx`, `components/character-form/discipline-power-row.tsx`, `components/character-summary/summary-attributes.tsx`, `components/character-summary/summary-skills.tsx`, `components/game-session/session-player-workspace.tsx`, `components/game-session/session-workspace.tsx`, `lib/db.ts`, `lib/projects-coterie-schema.ts`, `lib/projects-service.ts`, `lib/coterie-service.ts`, `vitest.config.ts`, `tests/**`, and QF-002 documents.
+- Show the chosen creation mode in the assisted character form. Link summary traits to the existing roll panel. Let players choose an earlier session for authorized notes and reveals. Show session load errors to players and Narrators. Use the supplied Brazilian Portuguese discipline name in accessible power selector labels.
+- Fix PostgreSQL fixtures and stale UI expectations. Keep approved characters approved as required by the approval SPEC. Set a 60-second timeout only for the three slow PostgreSQL tests. Keep the global test timeout at 15 seconds.
+- Validation: the Vitest JSON report passed 1,536 of 1,537 tests in 211 suites. One Blob test was skipped because `BLOB_READ_WRITE_TOKEN` was not set. `npx tsc --noEmit` and 34 focused tests passed after two type-only test edits. Lint, build, dependency audit, and security checks remain pending. `git diff --check` passed.
+
+## [2026-12-01 20:13 BRT] - fix - Isolar variáveis de ambiente nos testes
+
+- Arquivos principais: `vitest.config.ts`, `tests/campaign-npcs.test.ts`, `tests/character-xp-route.test.ts` e documentos QF-002.
+- Vitest restaura variáveis alteradas por `vi.stubEnv` após cada caso e usa limite de 15 segundos para os testes PostgreSQL, que excedem 5 segundos em operações com várias consultas.
+
+## [2026-12-01 20:03 BRT] - fix - Reconciliar schema de Coteries e Projects
+
+- Arquivos principais: `migrations/20261201_session11_schema_reconciliation.sql`, `lib/db.ts`, `lib/projects-coterie-schema.ts`, `lib/projects-service.ts`, `lib/coterie-service.ts`, `tests/` e documentos QF-002.
+- A migração compatibiliza o schema antigo de Coteries/Projects com Session 11. Preserva as tabelas antigas, copia Coteries com os mesmos IDs, ajusta FKs, converte estados de objetivos e preenche os campos de autoria/notas exigidos pelo schema atual.
+- Validação: executada somente no PostgreSQL local com `search_path=meus_vampiros_test`. `npm run test -- tests/session11-projects-coterie.test.ts`: 13/13 aprovados; o setup aplicou a migração repetidamente sem falhas. A suíte completa ainda não foi repetida.
+
 ## [2026-12-01 17:22 BRT] - fix - Remover vulnerabilidades moderadas do toolchain
 
 - Arquivos principais: `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `docs/tasks.md` e este changelog.
@@ -1907,4 +1925,3 @@ Cada entrada deve incluir data, horÃ¡rio (BRT), tipo e resumo do que foi feito
 - A SPEC mapeia UI, adaptadores HTTP, serviços de domínio, persistência e visões público, pessoal, jogador, Narrador, sessão, catálogo e conhecimento/mídia. As tasks registram inventário e refatoração como trabalho futuro; não houve movimentação de código.
 - Alinha as regras locais aos caminhos reais `codex/` e preserva a navegação já existente como entrega parcial verificada.
 - Validação documental: `git diff --check` aprovado. Teste focado da alteração de rótulos aprovado nesta sessão (3 testes); QA visual não executado.
-

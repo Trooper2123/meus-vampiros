@@ -83,7 +83,7 @@ describe('hub de sessão: chat, handouts e mesa visual',()=>{
     expect(initial.recipients.find(person=>person.actor_id==='hub-pending')?.name).toBe('Pendente')
 
     const id=await handout(campaign.id,'PRIVATE','mensagem para jogador')
-    await shareCampaignHandout(actor.id,id,{shareMode:'SELECTED',recipientActorIds:['hub-pending'],expectedRevision:0})
+    await shareCampaignHandout(actor.id,id,{shareMode:'SELECTED',recipientActorIds:['hub-pending'],expectedRevision:1})
     expect((await listCampaignHandouts('hub-pending',campaign.id)).handouts.map(item=>item.id)).toContain(id)
     expect((await listCampaignHandouts('hub-player-a',campaign.id)).handouts.map(item=>item.id)).not.toContain(id)
 

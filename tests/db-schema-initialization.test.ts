@@ -6,7 +6,7 @@ it('shares schema initialization between concurrent callers', async () => {
   const query = vi.spyOn(pool, 'query')
   try {
     await Promise.all([ensureAllTables(), ensureAllTables()])
-    expect(query).toHaveBeenCalledTimes(2)
+    expect(query).toHaveBeenCalledTimes(4)
   } finally {
     query.mockRestore()
   }

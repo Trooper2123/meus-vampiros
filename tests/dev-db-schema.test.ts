@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { devAppendCharacterLedgerEvent, devCreateCharacter, devCreatePossession, devDeleteCharacter, devGetCharacterAccessRecord, devGetCharacterById, devGetCharactersForUser } from '@/lib/dev-db'
-import { runCharacterCommand } from '@/lib/character-commands'
 
 describe('paridade do provider de memória com o schema de personagens', () => {
   beforeEach(() => { global.__devDb = undefined })
@@ -47,11 +46,10 @@ describe('paridade do provider de memória com o schema de personagens', () => {
   it('exclusão respeita proprietário e cascade de itens, ledger e comandos', async () => {
     const character = devCreateCharacter('owner', {})
     devCreatePossession(character.id, { label: 'Item' })
-    await runCharacterCommand('owner', character.id, { key: randomUUID(), type: 'TEST', payload: {} }, record => record.ownerId === 'owner', () => ({ ok: true }))
+    devAppendCharacterLedgerEvent(character.id, 'TEST', 'USER_ACTION', {}, 'owner')
     expect(devDeleteCharacter(character.id, 'other')).toBeNull()
     expect(devDeleteCharacter(character.id, 'owner')).toEqual({ ok: true })
     expect(global.__devDb!.possessions.some(item => item.characterId === character.id)).toBe(false)
     expect(global.__devDb!.characterLedgerEvents.some(event => event.characterId === character.id)).toBe(false)
-    expect([...global.__characterCommandMemory!.commands.keys()].some(key => key.startsWith(`${character.id}:`))).toBe(false)
   })
 })

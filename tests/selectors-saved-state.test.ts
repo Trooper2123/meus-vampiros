@@ -10,6 +10,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 import { CharacterClan } from '@/components/character-summary/character-clan'
 import { PlayerPredatorSelector } from '@/components/predator-types/player-predator-selector'
 import { CLANS } from '@/lib/vtm-v5/clans'
+import { disciplineDefinition } from '@/lib/vtm-v5/disciplines'
 import { PREDATOR_TYPES, toPlayerPredatorTypeDto } from '@/lib/vtm-v5/predator-types'
 
 type Element = ReactElement<Record<string, unknown>>
@@ -31,7 +32,7 @@ it('carrega clã, pontos e preferência após a resposta assíncrona, sem depend
   mocks.data = { revision: 2, clans: CLANS, independent: false, selection: { code: 'VENTRUE', disciplineDots: { DOMINATE: 2, FORTITUDE: 1 }, feedingPreference: 'Adultos voluntários' } }
   const loaded = clanTree()
   expect(entryButton(loaded, 'Ventrue').props['aria-pressed']).toBe(true)
-  expect(loaded.filter(node => node.type === 'select').map(node => node.props.value)).toEqual(['Dominação', 'Fortitude'])
+  expect(loaded.filter(node => node.type === 'select').map(node => node.props.value)).toEqual(['Dominate', 'Fortitude'])
   expect(loaded.some(node => node.type === 'input' && node.props.value === 'Adultos voluntários')).toBe(true)
   choose(loaded.find(node => node.type === 'input' && node.props.value === 'Adultos voluntários')!, 'Preferência em edição')
   expect(clanTree().some(node => node.type === 'input' && node.props.value === 'Preferência em edição')).toBe(true)
@@ -44,7 +45,7 @@ it('restaura categoria Malkavian e terceira disciplina Caitiff', () => {
   mocks.data = { revision: 0, clans: CLANS, selection: { code: 'MALKAVIAN', disciplineDots: { AUSPEX: 2, OBFUSCATE: 1 }, afflictionCategory: 'PHYSICAL' } }
   expect(clanTree().some(node => node.type === 'select' && node.props.value === 'PHYSICAL')).toBe(true)
   mocks.data = { revision: 0, clans: CLANS, selection: { code: 'CAITIFF', disciplineDots: { AUSPEX: 2, OBFUSCATE: 1 }, caitiffDisciplines: ['AUSPEX', 'OBFUSCATE', 'DOMINATE'] } }
-  expect(clanTree().filter(node => node.type === 'select').map(node => node.props.value)).toEqual(['Auspícios', 'Ofuscação', 'Dominação'])
+  expect(clanTree().filter(node => node.type === 'select').map(node => node.props.value)).toEqual(['Auspex', 'Obfuscate', 'Dominate'])
 })
 
 it('restaura predação, especialidade, disciplina e escolhas salvas após o carregamento', () => {
@@ -56,7 +57,7 @@ it('restaura predação, especialidade, disciplina e escolhas salvas após o car
   expect(loaded.some(node => node.type === 'button' && node.props.children === 'Alterar escolha')).toBe(true)
   const values = loaded.filter(node => node.type === 'select').map(node => node.props.value)
   expect(values).toContain(definition.specialtyOptions[0])
-  expect(values).toContain(definition.disciplineOptions[0])
+  expect(values).toContain(disciplineDefinition(definition.disciplineOptions[0])?.name ?? definition.disciplineOptions[0])
   expect(values).toContain(2)
   expect(values.every(value => value !== 99 && !Number.isNaN(value))).toBe(true)
   const next = PREDATOR_TYPES.find(entry => entry.code === 'SIREN')!

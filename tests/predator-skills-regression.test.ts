@@ -110,11 +110,12 @@ it('retornar a rascunho não reabre redução e cliente não remove o bloqueio',
   await expect(updateCharacter(id, owner, { data: { skillDistributionFinalized: false, 'habilidade-briga': 1 }, expectedRevision: 1 })).rejects.toMatchObject({ status: 403 })
   await expect(updateCharacter(id, owner, { data: { gameState: { skillDistributionFinalized: false } }, expectedRevision: 1 })).rejects.toMatchObject({ status: 422 })
 })
-it('transição de status preserva bloqueio ao reabrir uma ficha já aprovada', async () => {
+it('não reabre ficha já aprovada nem libera redução de habilidades', async () => {
   await db.execute(sql`UPDATE characters SET status='APPROVED' WHERE id=${id}::uuid`)
   auth.mockResolvedValue({ user: { sub: master } })
   const response = await PATCH(new Request('http://localhost', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'DRAFT', expectedRevision: 0 }) }), { params: Promise.resolve({ id }) })
-  expect(response.status).toBe(200)
+  expect(response.status).toBe(409)
+  expect((await getCommandCharacter(id))?.status).toBe('APPROVED')
   expect((await getCharacterForViewer(id, owner))?.canReduceSkills).toBe(false)
 })
 it('terceiros e narrador de outra mesa não leem nem reduzem habilidades', async () => {

@@ -1,41 +1,41 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`preserva HTML completo em atributos para HUMAN_NPC 1`] = `"4c843311003e6ccdfdcfd0b4abe5ee69373fff7398fef88758a097a6f9f445bc"`;
+exports[`preserva HTML completo em atributos para HUMAN_NPC 1`] = `"7ac8b3e23db3d58727659e12d795f4b99ae643d57f951a6c239d8367332c5fc7"`;
 
-exports[`preserva HTML completo em atributos para PLAYER_VAMPIRE 1`] = `"9082475bd507c0cdf69e4b5232dd20d2527a635663a6126cebc98bdb83ce268c"`;
+exports[`preserva HTML completo em atributos para PLAYER_VAMPIRE 1`] = `"7d7caf7009ffab2d312c1c6aec7a1c83917e85fd43dbaf2f7f41eef13df0e5d7"`;
 
-exports[`preserva HTML completo em atributos para RETAINER 1`] = `"4c843311003e6ccdfdcfd0b4abe5ee69373fff7398fef88758a097a6f9f445bc"`;
+exports[`preserva HTML completo em atributos para RETAINER 1`] = `"7ac8b3e23db3d58727659e12d795f4b99ae643d57f951a6c239d8367332c5fc7"`;
 
-exports[`preserva HTML completo em atributos para VAMPIRE_NPC 1`] = `"4c843311003e6ccdfdcfd0b4abe5ee69373fff7398fef88758a097a6f9f445bc"`;
+exports[`preserva HTML completo em atributos para VAMPIRE_NPC 1`] = `"7ac8b3e23db3d58727659e12d795f4b99ae643d57f951a6c239d8367332c5fc7"`;
 
-exports[`preserva HTML completo em disciplinas para HUMAN_NPC 1`] = `"7d2d0df221ea26ab4f77d1cbbd79834c53a3dbdf78b53a7e11330684c3bcbe06"`;
+exports[`preserva HTML completo em disciplinas para HUMAN_NPC 1`] = `"cbf2b22e35e2a27faeaa97e4bb5129e65101fa86ca74abd416fed6c9be5d2163"`;
 
-exports[`preserva HTML completo em disciplinas para PLAYER_VAMPIRE 1`] = `"73f64809c4b4070d582248c42c7618d291b7c1cb07f788b0b0606cce99a6c116"`;
+exports[`preserva HTML completo em disciplinas para PLAYER_VAMPIRE 1`] = `"ff957d03b685dbd32d9fb543753ef3ac2cc0718355fa1272002b99a602cb7a62"`;
 
-exports[`preserva HTML completo em disciplinas para RETAINER 1`] = `"12f0e57223fb09ab8f0c98a898bf5e230f7a8265a9d8cd60a57738f19fd934f4"`;
+exports[`preserva HTML completo em disciplinas para RETAINER 1`] = `"971dad136806de12cb13ac7aa378900eb896ff750268664d9c188300c2d88d21"`;
 
-exports[`preserva HTML completo em disciplinas para VAMPIRE_NPC 1`] = `"7d2d0df221ea26ab4f77d1cbbd79834c53a3dbdf78b53a7e11330684c3bcbe06"`;
+exports[`preserva HTML completo em disciplinas para VAMPIRE_NPC 1`] = `"cbf2b22e35e2a27faeaa97e4bb5129e65101fa86ca74abd416fed6c9be5d2163"`;
 
-exports[`preserva HTML completo em habilidades para HUMAN_NPC 1`] = `"1489d1ca6d685906ca73900961d504f286a9fa08f77db7d3d00ba06ab8b52e71"`;
+exports[`preserva HTML completo em habilidades para HUMAN_NPC 1`] = `"f59e40b88818f40500fbb6561639ffed65026682605fc01ae0710c4c663b7730"`;
 
-exports[`preserva HTML completo em habilidades para PLAYER_VAMPIRE 1`] = `"cae80d29db911b191c802503e366d24f0d6a68af4609848085bcd2f84cbcdbbe"`;
+exports[`preserva HTML completo em habilidades para PLAYER_VAMPIRE 1`] = `"85754bb9d1174c305a3bea74ee6db7b8c6623f07f23a7348af992b9f069d54b7"`;
 
-exports[`preserva HTML completo em habilidades para RETAINER 1`] = `"1489d1ca6d685906ca73900961d504f286a9fa08f77db7d3d00ba06ab8b52e71"`;
+exports[`preserva HTML completo em habilidades para RETAINER 1`] = `"f59e40b88818f40500fbb6561639ffed65026682605fc01ae0710c4c663b7730"`;
 
-exports[`preserva HTML completo em habilidades para VAMPIRE_NPC 1`] = `"1489d1ca6d685906ca73900961d504f286a9fa08f77db7d3d00ba06ab8b52e71"`;
+exports[`preserva HTML completo em habilidades para VAMPIRE_NPC 1`] = `"f59e40b88818f40500fbb6561639ffed65026682605fc01ae0710c4c663b7730"`;
 
-exports[`preserva HTML completo em historico para HUMAN_NPC 1`] = `"2a4ef74f95168392620ee908a659e31a53c24288f8658a5a4e36640091ddd7f9"`;
+exports[`preserva HTML completo em historico para HUMAN_NPC 1`] = `"5518980db2ace35f62aa94e48448c7edeb12ec716b8b0d55a2a8d0607a58ba94"`;
 
-exports[`preserva HTML completo em historico para PLAYER_VAMPIRE 1`] = `"2f03dd33bf1958d2eebbcb8fb1bcb998129b9f0734372d9369ecfefe33d98c73"`;
+exports[`preserva HTML completo em historico para PLAYER_VAMPIRE 1`] = `"d10dcd166c4a98ee14a0fab0812de31cab3ed47f43fecb6321d54c0a232ca332"`;
 
-exports[`preserva HTML completo em historico para RETAINER 1`] = `"2a4ef74f95168392620ee908a659e31a53c24288f8658a5a4e36640091ddd7f9"`;
+exports[`preserva HTML completo em historico para RETAINER 1`] = `"5518980db2ace35f62aa94e48448c7edeb12ec716b8b0d55a2a8d0607a58ba94"`;
 
-exports[`preserva HTML completo em historico para VAMPIRE_NPC 1`] = `"2a4ef74f95168392620ee908a659e31a53c24288f8658a5a4e36640091ddd7f9"`;
+exports[`preserva HTML completo em historico para VAMPIRE_NPC 1`] = `"5518980db2ace35f62aa94e48448c7edeb12ec716b8b0d55a2a8d0607a58ba94"`;
 
-exports[`preserva HTML completo em recursos para HUMAN_NPC 1`] = `"06222c01037ca39016aece9f0ac844c96c5cbf25b678498173a864c5f3099abc"`;
+exports[`preserva HTML completo em recursos para HUMAN_NPC 1`] = `"7c5c594929864c66e2e88d0df1f9334a6fd83953d173dc071f5e8a2780d9acd9"`;
 
-exports[`preserva HTML completo em recursos para PLAYER_VAMPIRE 1`] = `"5050cab6a109ee2dc8c5574d4c1298415f202e51d4e6c1faf5e7f66bf579f71a"`;
+exports[`preserva HTML completo em recursos para PLAYER_VAMPIRE 1`] = `"da188f407f3165135dd53dc424bc9390ecce2246ff25547eae0d9ecf7d044dc4"`;
 
-exports[`preserva HTML completo em recursos para RETAINER 1`] = `"06222c01037ca39016aece9f0ac844c96c5cbf25b678498173a864c5f3099abc"`;
+exports[`preserva HTML completo em recursos para RETAINER 1`] = `"7c5c594929864c66e2e88d0df1f9334a6fd83953d173dc071f5e8a2780d9acd9"`;
 
-exports[`preserva HTML completo em recursos para VAMPIRE_NPC 1`] = `"06222c01037ca39016aece9f0ac844c96c5cbf25b678498173a864c5f3099abc"`;
+exports[`preserva HTML completo em recursos para VAMPIRE_NPC 1`] = `"7c5c594929864c66e2e88d0df1f9334a6fd83953d173dc071f5e8a2780d9acd9"`;

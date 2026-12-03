@@ -1,4 +1,5 @@
 import { PROJECTS_COTERIE_SCHEMA } from './projects-coterie-schema'
+import { readFile } from 'node:fs/promises'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { sql } from 'drizzle-orm'
@@ -319,6 +320,7 @@ export async function ensureAllTables() {
     );
     `)
     await pool.query(PROJECTS_COTERIE_SCHEMA)
+    await pool.query(await readFile(new URL('../migrations/20261201_session11_schema_reconciliation.sql', import.meta.url), 'utf8'))
     await ensureGameSessionsTables()
   })().catch(error => {
     schemaInitialization = undefined

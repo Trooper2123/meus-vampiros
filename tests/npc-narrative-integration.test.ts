@@ -32,7 +32,7 @@ function command(actor:string,body:unknown){return sheetRecordCommand(actor,camp
 
 it('APIs exigem 401, 403, origem válida e não retornam NPC alheio',async()=>{
   auth.mockResolvedValue(null);expect((await createNpcRoute(request({}))).status).toBe(401)
-  auth.mockResolvedValue({user:{sub:player}});expect((await createNpcRoute(request({}))).status).toBe(403)
+  auth.mockResolvedValue({user:{sub:player}});expect((await createNpcRoute(request({data:NPC_TEMPLATES[0].data,campaignId,idempotencyKey:key()}))).status).toBe(403)
   auth.mockResolvedValue({user:{sub:master}});expect((await createNpcRoute(request({},'https://evil.invalid'))).status).toBe(403)
   const own=await npc();auth.mockResolvedValue({user:{sub:outsider,'https://meus-vampiros.app/roles':['mestre']}})
   expect((await readNpcRoute(new Request('http://localhost'),{params:Promise.resolve({id:own.id})})).status).toBe(403)
