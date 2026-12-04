@@ -36,3 +36,16 @@ The focused run passed all 18 tests in `tests/campaign-npcs.test.ts`. Three slow
 - `blocked` exige causa e condição objetiva para retomar.
 - Não contar alterações preexistentes como concluídas sem evidência.
 - Registrar comandos realmente executados; documentação não comprova validação de código.
+
+## Security hardening
+| ID | State | Acceptance |
+|---|---|---|
+| SEC-001 | in_progress | Unavailable APIs denied; creation dependencies preserved |
+| SEC-002 | pending | Character deletion does not revoke membership; Narrator can revoke explicitly |
+| SEC-003 | blocked | Await explicit approval |
+| SEC-004 | pending | Administrative migration without public HTTP execution |
+| SEC-005 | pending | Local bypass fails closed outside isolated development DB |
+| SEC-006 | pending | Explicit writable field allowlist |
+| SEC-007 | pending | Context-specific response allowlist |
+
+Validation pending. Do not run migrations against production during tests.
