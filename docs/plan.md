@@ -37,3 +37,10 @@ Organizar a arquitetura de informação e reduzir o acoplamento entre UI e back-
 5. Catálogos, anotações e mídia contextual.
 
 Não extrair código antes de identificar guards, callers, testes e dados do fluxo. Manter páginas e adaptadores no local exigido pelo Next.js instalado.
+
+## Approved security increment
+1. Inventory character creation dependencies and implement a default-deny availability gate.
+2. Verify membership lifecycle and explicit Narrator revocation.
+3. Move migration execution to administrative deployment and isolate local authentication bypass.
+4. Reconcile character input and output allowlists.
+5. Run focused access tests, full tests, type checks, lint, build and dependency audit before merge.
