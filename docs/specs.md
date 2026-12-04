@@ -18,7 +18,7 @@ Este arquivo é o índice durável dos requisitos e decisões do projeto. Detalh
 - Organizar por fatias pequenas e contextos: público, arquivo pessoal, jogador, Narrador, sessão, catálogos, conhecimento e mídia.
 - Não mudar rotas, contratos, schema ou permissões em uma extração estrutural sem requisito e validação próprios.
 - Jogador e Narrador são visões contextuais determinadas por identidade e vínculo com o recurso, não roles globais.
-- Disponibilidade temporária da UI: somente `/create-characters` e fluxos públicos de autenticação permanecem liberados; demais páginas mostram “Em construção”. Isso não bloqueia APIs nem substitui autorização.
+- Disponibilidade temporária da UI: somente `/create-characters` e fluxos públicos de autenticação permanecem liberados; demais páginas mostram “Em construção”. O gate de disponibilidade também deve bloquear APIs indisponíveis; não substitui autorização por recurso.
 - Schema PostgreSQL deve ser preparado pelo fluxo administrativo de deploy, não automaticamente em requisições normais. Leituras de catálogos não sincronizam nem regravam dados de referência.
 
 ## Visões de acesso
@@ -43,3 +43,11 @@ O Hub do jogador permite escolher uma sessão da mesa para consultar suas notas 
 O resumo do personagem leva atributos e habilidades ao painel de rolagem existente com o traço selecionado. O servidor calcula os dados e aplica as permissões.
 
 `codex/specs/` contém documentos importados, rascunhos e registros de ciclos anteriores. Não iniciar SPEC nova nessa árvore. Reconciliar conteúdos em tarefas próprias e preservar o histórico.
+
+## Security hardening (approved)
+- Keep unavailable feature code. Deny access to unavailable API operations by default; allow only verified character creation and authentication dependencies.
+- Keep campaign membership independent of character deletion. Only the campaign Narrator can revoke membership explicitly.
+- Run schema migrations through administrative deployment, not a public HTTP endpoint.
+- Permit local authentication bypass only with an explicitly isolated development database.
+- Use explicit writable field and response field allowlists. Preserve server-owned progression and Narrator secrets.
+- SEC-003 remains outside the approved scope.
